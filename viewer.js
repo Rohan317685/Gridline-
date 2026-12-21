@@ -18,9 +18,10 @@ async function load(file) {
       )
     : (await new GLTFLoader(manager).parseAsync(data, "")).scene;
 }
-export async function show(file, container) {
+export async function show(file, container, active = () => true) {
   const generated = typeof file === "string";
   const model = generated ? component(file) : await load(file);
+  if (!active()) return () => {};
   const bounds = new T.Box3().setFromObject(model);
   const radius = bounds.getSize(new T.Vector3()).length() / 2;
   if (!radius || !Number.isFinite(radius)) throw Error();

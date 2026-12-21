@@ -1,3 +1,4 @@
+import { openDrawer, lift } from "./motion.js";
 import "@fontsource-variable/inter";
 import "./style.css";
 import catalog from "./catalog.json";
@@ -102,7 +103,9 @@ const form = $("form"),
   query = $("#query");
 fields.slot.innerHTML = slots.map((s) => "<option>" + s + "</option>").join("");
 
-function render() {
+let stopTray;
+function render(animate = false) {
+  stopTray?.();
   const q = query.value.toLowerCase().trim();
   const hits = parts.filter((p) =>
     q
@@ -216,14 +219,19 @@ function render() {
         current +
         "</button>"
       : "");
-  if (!table && !q && list.length === 1 && typeof list[0].model === "string") {
+  if (!table && !q && list.some((p) => p.model)) {
     const panel = document.createElement("div");
     panel.className = "sample";
     panel.innerHTML =
       '<div id="sample"></div><small>Approximate model · Drag to rotate</small>';
     $(".list").append(panel);
   }
-  if (!dialog.open) drawerPreview();
+  const button =
+    animate === true && !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? drawers.querySelector(".selected")
+      : null;
+  if (button) stopTray = openDrawer(rack, drawers, button);
+  if (!dialog.open) drawerPreview(button);
   if (q) $("#clear").onclick = () => select(current);
   else {
     $("#prev").onclick = () =>
@@ -302,7 +310,7 @@ function select(s) {
   current = s;
   query.value = "";
   table = false;
-  render();
+  render(true);
 }
 query.oninput = render;
 document.onkeydown = (e) => {
@@ -354,11 +362,15 @@ document.onclick = async (e) => {
 };
 let dispose,
   version = 0;
-function drawerPreview() {
+function drawerPreview(button) {
   const target = $("#sample");
-  preview(target && parts.find((p) => p.slot === current)?.model, target);
+  preview(
+    target && parts.find((p) => p.slot === current && p.model)?.model,
+    target,
+    button,
+  );
 }
-async function preview(file, target = $("#preview")) {
+async function preview(file, target = $("#preview"), button) {
   const n = ++version;
   dispose?.();
   dispose = undefined;
@@ -367,9 +379,17 @@ async function preview(file, target = $("#preview")) {
   try {
     const { show } = await import("./viewer.js");
     if (n !== version) return;
-    const clean = await show(file, target);
+    const clean = await show(file, target, () => n === version);
     if (n !== version) clean();
-    else dispose = clean;
+    else {
+      const land = button?.isConnected
+        ? lift(target.querySelector("canvas"), button, target)
+        : null;
+      dispose = () => {
+        land?.();
+        clean();
+      };
+    }
   } catch {
     if (n === version)
       target.textContent = "Preview unavailable for this file.";
@@ -393,7 +413,7 @@ fields.model.onchange = () => {
 };
 $("#add").onclick = () => edit();
 $("#close").onclick = () => dialog.close();
-dialog.onclose = drawerPreview;
+dialog.onclose = () => drawerPreview();
 $("#del").onclick = async () => {
   if (
     confirm("Delete this part and its stock record?") &&

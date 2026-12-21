@@ -614,3 +614,75 @@ td:last-child {
 .drawer small {
   font-size: 11px;
 }
+.pull {
+  position: absolute;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  animation: open-tray 1.48s both;
+}
+.pull * {
+  pointer-events: none;
+}
+.drawer.vacant {
+  opacity: 0;
+}
+#drawers:has(.vacant) {
+  background: #141619;
+}
+.pull .front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: translateZ(114px);
+}
+.pull .wall,
+.pull .floor {
+  position: absolute;
+  border: 3px solid #ffd4b2;
+  background: linear-gradient(90deg, #87492f, #ffa36bdd);
+  box-shadow: inset 0 0 7px #65300e75;
+}
+.pull .wall {
+  height: 100%;
+  width: 114px;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+}
+.pull .right {
+  right: 0;
+  transform-origin: right;
+  transform: rotateY(90deg);
+}
+.pull .floor {
+  bottom: 0;
+  height: 114px;
+  width: 100%;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: #bf693e;
+}
+@keyframes open-tray {
+  0%,
+  100% {
+    transform: scaleZ(0.01);
+  }
+  24% {
+    transform: scaleZ(1.05);
+  }
+  32%,
+  77% {
+    transform: scaleZ(1);
+  }
+}
+.lift {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  transform-origin: top left;
+  border-radius: 16px;
+  background: radial-gradient(ellipse, #fff 15%, #ffffffed 70%, #ffffffc9);
+  box-shadow:
+    0 12px 26px #13243a30,
+    0 0 0 1px #ffffffdd;
+}
