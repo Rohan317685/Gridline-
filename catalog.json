@@ -1,0 +1,312 @@
+[
+  {
+    "id": "kit-A1",
+    "slot": "A1",
+    "part": "220 Ω resistor",
+    "qty": 50,
+    "pkg": "Through-hole Ø2.4 × 6.3 mm",
+    "notes": "±1% · 250 mW · metal film · Axial · MFR-25FTE52-220R",
+    "lcsc": "",
+    "model": "axial-220"
+  },
+  {
+    "id": "kit-A2",
+    "slot": "A2",
+    "part": "330 Ω resistor",
+    "qty": 50,
+    "pkg": "Through-hole Ø2.4 × 6.5 mm",
+    "notes": "±5% · 250 mW · carbon film · Axial · RD 1/4W 330R J T/B A1",
+    "lcsc": "",
+    "model": "axial-330"
+  },
+  {
+    "id": "kit-A3",
+    "slot": "A3",
+    "part": "1 kΩ resistor",
+    "qty": 50,
+    "pkg": "Through-hole Ø2.4 × 6.3 mm",
+    "notes": "±1% · 250 mW · metal film · Axial · MFR-25FTE52-1K",
+    "lcsc": "",
+    "model": "axial-1k"
+  },
+  {
+    "id": "kit-A4",
+    "slot": "A4",
+    "part": "47 kΩ resistor",
+    "qty": 50,
+    "pkg": "Through-hole Ø2.2 × 6.5 mm",
+    "notes": "±5% · 250 mW · carbon film · Axial · CFR0W4J0473A50",
+    "lcsc": "",
+    "model": "axial-47k"
+  },
+  {
+    "id": "kit-A5",
+    "slot": "A5",
+    "part": "100 kΩ resistor",
+    "qty": 50,
+    "pkg": "Through-hole Ø2.2 × 6.5 mm",
+    "notes": "±5% · 250 mW · carbon film · Axial · CFR0W4J0104A50",
+    "lcsc": "",
+    "model": "axial-100k"
+  },
+  {
+    "id": "kit-B1",
+    "slot": "B1",
+    "part": "1 kΩ SMD resistor",
+    "qty": 100,
+    "pkg": "0805 SMD",
+    "notes": "±1% · 125 mW · thick film · Surface mount · RC0805FR-071KL",
+    "lcsc": "",
+    "model": "chip-1001"
+  },
+  {
+    "id": "kit-B2",
+    "slot": "B2",
+    "part": "5.1 kΩ SMD resistor",
+    "qty": 100,
+    "pkg": "0603 SMD",
+    "notes": "±1% · 100 mW · thick film · Surface mount · FRC0603F5101TS",
+    "lcsc": "",
+    "model": "chip-5101"
+  },
+  {
+    "id": "kit-B3",
+    "slot": "B3",
+    "part": "100 kΩ SMD resistor",
+    "qty": 100,
+    "pkg": "0805 SMD",
+    "notes": "±1% · 125 mW · thick film · Surface mount · CR-05FL7--100K",
+    "lcsc": "",
+    "model": "chip-1003"
+  },
+  {
+    "id": "kit-B4",
+    "slot": "B4",
+    "part": "10 kΩ potentiometer",
+    "qty": 1,
+    "pkg": "Through-hole",
+    "notes": "±20% · 50 mW · Trimmer · verify shaft and footprint · RK0971210097",
+    "lcsc": "",
+    "model": "pot"
+  },
+  {
+    "id": "kit-C1",
+    "slot": "C1",
+    "part": "100 nF 50 V ceramic",
+    "qty": 100,
+    "pkg": "0603 SMD",
+    "notes": "±10% · X7R · Non-polarized · CL10B104KB8NNNC",
+    "lcsc": "",
+    "model": "mlcc"
+  },
+  {
+    "id": "kit-C2",
+    "slot": "C2",
+    "part": "100 nF 100 V ceramic",
+    "qty": 60,
+    "pkg": "0805 SMD",
+    "notes": "±10% · X7R · Non-polarized · 0805B104K101NT",
+    "lcsc": "",
+    "model": "mlcc"
+  },
+  {
+    "id": "kit-C3",
+    "slot": "C3",
+    "part": "470 nF 25 V ceramic",
+    "qty": 20,
+    "pkg": "0603 SMD",
+    "notes": "±10% · X7R · Non-polarized · CL10B474KA84PNC",
+    "lcsc": "",
+    "model": "mlcc"
+  },
+  {
+    "id": "kit-C4",
+    "slot": "C4",
+    "part": "10 µF 25 V ceramic",
+    "qty": 20,
+    "pkg": "0805 SMD",
+    "notes": "±20% · X5R · Non-polarized",
+    "lcsc": "C669099",
+    "model": "mlcc"
+  },
+  {
+    "id": "kit-C5",
+    "slot": "C5",
+    "part": "100 nF 63 V ceramic",
+    "qty": 20,
+    "pkg": "Through-hole 5.08 mm pitch",
+    "notes": "±20% · Verify lead spacing against label · CT4-0805-2F4-63V-0.1uF-M",
+    "lcsc": "",
+    "model": "radial"
+  },
+  {
+    "id": "kit-D1",
+    "slot": "D1",
+    "part": "10 µF 50 V electrolytic",
+    "qty": 50,
+    "pkg": "Through-hole Ø5 × 11 mm",
+    "notes": "Check polarity before fitting · HY1H100M050110CD288",
+    "lcsc": "",
+    "model": "can-11"
+  },
+  {
+    "id": "kit-D2",
+    "slot": "D2",
+    "part": "100 µF 16 V electrolytic",
+    "qty": 50,
+    "pkg": "Through-hole Ø5 × 7 mm",
+    "notes": "Check polarity before fitting · 16V100uF CD288",
+    "lcsc": "",
+    "model": "can-7"
+  },
+  {
+    "id": "kit-D3",
+    "slot": "D3",
+    "part": "100 µF 35 V electrolytic",
+    "qty": 10,
+    "pkg": "Through-hole Ø6.3 × 11.5 mm",
+    "notes": "Check polarity before fitting · ECR1VLY101MLL063011",
+    "lcsc": "",
+    "model": "can-11.5"
+  },
+  {
+    "id": "kit-E1",
+    "slot": "E1",
+    "part": "Red LED 3 mm",
+    "qty": 20,
+    "pkg": "Through-hole 3 mm diameter",
+    "notes": "632 nm · 2 V · Check LED polarity · 204-10SURD/S530-A3",
+    "lcsc": "",
+    "model": "led-red3"
+  },
+  {
+    "id": "kit-E2",
+    "slot": "E2",
+    "part": "Red LED 5 mm",
+    "qty": 10,
+    "pkg": "Through-hole 5 mm diameter",
+    "notes": "632 nm · 2 V · Check LED polarity · 333-2SURD/S530-A3",
+    "lcsc": "",
+    "model": "led-red5"
+  },
+  {
+    "id": "kit-E3",
+    "slot": "E3",
+    "part": "Yellow LED 5 mm",
+    "qty": 10,
+    "pkg": "Through-hole 5 mm diameter",
+    "notes": "Check LED polarity · 333-2UYC/S530-A3-L",
+    "lcsc": "",
+    "model": "led-yellow"
+  },
+  {
+    "id": "kit-E4",
+    "slot": "E4",
+    "part": "Yellow-green LED 5 mm",
+    "qty": 20,
+    "pkg": "Through-hole 5 mm diameter",
+    "notes": "575 nm · 2 V · Check LED polarity · 333-2SYGD/S530-E2-L",
+    "lcsc": "",
+    "model": "led-lime"
+  },
+  {
+    "id": "kit-E5",
+    "slot": "E5",
+    "part": "1N4148W-13-F diode",
+    "qty": 5,
+    "pkg": "SOD-123",
+    "notes": "100 V · 300 mA · Band marks cathode",
+    "lcsc": "",
+    "model": "diode"
+  },
+  {
+    "id": "kit-F1",
+    "slot": "F1",
+    "part": "2N3904 NPN",
+    "qty": 20,
+    "pkg": "TO-92",
+    "notes": "40 V · 200 mA · Verify pinout against datasheet",
+    "lcsc": "",
+    "model": "npn"
+  },
+  {
+    "id": "kit-F2",
+    "slot": "F2",
+    "part": "2SC1815-TA NPN",
+    "qty": 40,
+    "pkg": "TO-92",
+    "notes": "50 V · 150 mA · Verify pinout against datasheet",
+    "lcsc": "",
+    "model": "npn"
+  },
+  {
+    "id": "kit-F3",
+    "slot": "F3",
+    "part": "NE555P timer",
+    "qty": 5,
+    "pkg": "DIP-8",
+    "notes": "Check pin 1 orientation",
+    "lcsc": "",
+    "model": "dip"
+  },
+  {
+    "id": "kit-F4",
+    "slot": "F4",
+    "part": "AMS1117-3.3 LDO",
+    "qty": 5,
+    "pkg": "SOT-223",
+    "notes": "Fixed 3.3 V regulator",
+    "lcsc": "",
+    "model": "ldo"
+  },
+  {
+    "id": "kit-G1",
+    "slot": "G1",
+    "part": "2-pin header",
+    "qty": 20,
+    "pkg": "Through-hole 1×2 2.54 mm pitch",
+    "notes": "Single row · B-2100S02P-A110",
+    "lcsc": "",
+    "model": "header-2"
+  },
+  {
+    "id": "kit-G2",
+    "slot": "G2",
+    "part": "40-pin header",
+    "qty": 5,
+    "pkg": "Through-hole 1×40 2.54 mm pitch",
+    "notes": "Single row · 2.54-1*40P",
+    "lcsc": "",
+    "model": "header-40"
+  },
+  {
+    "id": "kit-G3",
+    "slot": "G3",
+    "part": "2-way terminal block",
+    "qty": 5,
+    "pkg": "Through-hole 5.08 mm pitch",
+    "notes": "Wire-to-board · KF128-5.08-2P-AA",
+    "lcsc": "",
+    "model": "block"
+  },
+  {
+    "id": "kit-G4",
+    "slot": "G4",
+    "part": "USB-C 6-pin",
+    "qty": 5,
+    "pkg": "SMD",
+    "notes": "Receptacle · verify pad layout · TYPE-C-31-M-17",
+    "lcsc": "",
+    "model": "usb"
+  },
+  {
+    "id": "kit-G5",
+    "slot": "G5",
+    "part": "3.5 mm audio jack",
+    "qty": 1,
+    "pkg": "SMD",
+    "notes": "Headphone jack · SJ-3524-SMT-TR",
+    "lcsc": "",
+    "model": "jack"
+  }
+]

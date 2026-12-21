@@ -587,3 +587,30 @@ canvas {
     right: 9px;
   }
 }
+.sample {
+  margin-top: 16px;
+  padding: 10px 0 15px;
+  border-radius: 12px;
+  text-align: center;
+  background: #f4f6f8;
+  color: #626970;
+}
+canvas {
+  display: block;
+  cursor: grab;
+}
+td:last-child {
+  white-space: normal;
+  min-width: 240px;
+  line-height: 1.5;
+}
+.list button b {
+  white-space: nowrap;
+}
+.list button > div {
+  flex: 1;
+  min-width: 0;
+}
+.drawer small {
+  font-size: 11px;
+}

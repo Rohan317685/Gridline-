@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "./style.css";
-import { get, set } from "idb-keyval";
+import catalog from "./catalog.json";
+import { getMany, set, setMany } from "idb-keyval";
 import {
   createIcons,
   Plus,
@@ -65,8 +66,27 @@ function reveal(slot) {
     drawers.scrollTop = top - 4;
   jump.value = "";
 }
-let parts = (await get("inventory")) || [],
-  current = "A1",
+// Install the catalog once. Keep existing quantities, assignments and attachments.
+const marker = "components-final-v1";
+const [existing = [], installed] = await getMany(["inventory", marker]);
+let parts = existing;
+if (!installed) {
+  const additions = catalog.filter(
+    (item) =>
+      !existing.some(
+        (p) =>
+          p.id === item.id ||
+          (item.lcsc && item.lcsc === p.lcsc) ||
+          (item.part === p.part && item.pkg === p.pkg),
+      ),
+  );
+  parts = [...existing, ...additions];
+  await setMany([
+    ["inventory", parts],
+    [marker, true],
+  ]);
+}
+let current = "A1",
   table = false,
   editing,
   sort = "slot",
@@ -160,7 +180,7 @@ function render() {
     "</section>" +
     '<div class="sub">' +
     list.length +
-    " parts · " +
+    (list.length === 1 ? " part · " : " parts · ") +
     list.reduce((n, p) => n + p.qty, 0) +
     " units</div>" +
     (list.length
@@ -196,6 +216,14 @@ function render() {
         current +
         "</button>"
       : "");
+  if (!table && !q && list.length === 1 && typeof list[0].model === "string") {
+    const panel = document.createElement("div");
+    panel.className = "sample";
+    panel.innerHTML =
+      '<div id="sample"></div><small>Approximate model · Drag to rotate</small>';
+    $(".list").append(panel);
+  }
+  if (!dialog.open) drawerPreview();
   if (q) $("#clear").onclick = () => select(current);
   else {
     $("#prev").onclick = () =>
@@ -326,20 +354,25 @@ document.onclick = async (e) => {
 };
 let dispose,
   version = 0;
-async function preview(file) {
+function drawerPreview() {
+  const target = $("#sample");
+  preview(target && parts.find((p) => p.slot === current)?.model, target);
+}
+async function preview(file, target = $("#preview")) {
   const n = ++version;
   dispose?.();
-  $("#preview").replaceChildren();
+  dispose = undefined;
+  target?.replaceChildren();
   if (!file) return;
   try {
     const { show } = await import("./viewer.js");
     if (n !== version) return;
-    const clean = await show(file, $("#preview"));
+    const clean = await show(file, target);
     if (n !== version) clean();
     else dispose = clean;
   } catch {
     if (n === version)
-      $("#preview").textContent = "Preview unavailable for this file.";
+      target.textContent = "Preview unavailable for this file.";
   }
 }
 function edit(p) {
@@ -360,7 +393,7 @@ fields.model.onchange = () => {
 };
 $("#add").onclick = () => edit();
 $("#close").onclick = () => dialog.close();
-dialog.onclose = () => preview();
+dialog.onclose = drawerPreview;
 $("#del").onclick = async () => {
   if (
     confirm("Delete this part and its stock record?") &&
