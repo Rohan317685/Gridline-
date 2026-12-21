@@ -690,14 +690,6 @@ td:last-child {
 .loading main {
   display: none;
 }
-#welcome {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(#d4d7dc 1px, transparent 1px) center/18px 18px,
-    #eff1f4;
-}
 .entry,
 #account > div {
   background: white;
@@ -778,4 +770,54 @@ td:last-child {
   header {
     gap: 6px;
   }
+}
+#access .dismiss {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  font-size: 22px;
+  width: 32px;
+  margin: 0;
+}
+#access h2 {
+  font-size: 24px;
+}
+#access button:not(.primary, .dismiss) {
+  background: #f3f4f6;
+}
+#access button:not(.primary, .dismiss):hover {
+  background: #e6e8ec;
+}
+#access .primary {
+  background: #dc410b;
+}
+#access .separator {
+  text-align: center;
+  margin-top: 16px;
+  color: #777;
+}
+#access canvas {
+  margin: auto;
+  cursor: default;
+}
+#access code,
+#account b {
+  overflow-wrap: anywhere;
+}
+#access pre {
+  line-height: 1.7;
+  padding: 12px;
+  background: #f6f6f6;
+  text-align: center;
+}
+#access #codeLabel {
+  display: block;
+  margin: 16px 0 0;
+}
+#access button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#access button:disabled:after {
+  content: "…";
 }

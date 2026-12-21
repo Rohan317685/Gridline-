@@ -12,6 +12,96 @@ async function api(path, body = {}) {
     throw Object.assign(new Error(data.message), { status: response.status });
   return data;
 }
+const access = el("access");
+let phase,
+  pending,
+  busy = false;
+function stage(id, title, back = false) {
+  el("notice").textContent = "";
+  el("authTitle").textContent = title;
+  for (const item of ["choices", "enroll", "verifyForm", "saved"])
+    el(item).hidden = item !== id;
+  el("back").hidden = !back;
+  access.querySelector(".dismiss").hidden = id === "saved";
+  if (!access.open) access.showModal();
+}
+function begin(mode) {
+  phase = mode;
+  const link = mode === "link";
+  stage(
+    "choices",
+    link
+      ? "Link an email"
+      : mode === "signup"
+        ? "Create your cabinet"
+        : "Welcome back",
+  );
+  el("methods").hidden = link;
+  el("explain").textContent = link
+    ? "Verify an address to sign in to this cabinet by email."
+    : "Email codes work for new and returning users. Already use a passkey? Sign in with it first, then link your email under Account.";
+  if (el("mailForm").hidden) {
+    el("explain").textContent =
+      "Sign in or create an account with a passkey saved on your device.";
+    el("signin").focus();
+  } else el("address").focus();
+}
+function promptCode(type, info) {
+  phase = type;
+  const setup = type === "enable",
+    remove = type === "disable",
+    mail = type === "mail";
+  stage(
+    "verifyForm",
+    mail
+      ? "Check your email"
+      : setup
+        ? "Set up 2FA"
+        : remove
+          ? "Turn off 2FA"
+          : "Two-factor authentication",
+    mail || type === "login",
+  );
+  el("instruction").textContent = info;
+  el("pairing").hidden = !setup;
+  el("codeLabel").textContent =
+    mail || setup ? "Six-digit code" : "Authenticator or recovery code";
+  el("verify").textContent = setup
+    ? "Enable 2FA"
+    : remove
+      ? "Disable 2FA"
+      : "Verify";
+  el("authCode").value = "";
+  el("authCode").focus();
+}
+function complete(data) {
+  if (data.ticket) {
+    pending = data;
+    promptCode(
+      "login",
+      "Enter the current code from your authenticator app or a one-time recovery code.",
+    );
+  } else location.reload();
+}
+function task(fn) {
+  return async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    el("notice").textContent = "";
+    const button = event.submitter || event.currentTarget;
+    button.disabled = true;
+    try {
+      await fn();
+    } catch (e) {
+      if (!access.open) stage(null, "Something went wrong");
+      el("notice").textContent = e.message;
+    } finally {
+      busy = false;
+      button.disabled = false;
+    }
+  };
+}
 async function authenticate(action) {
   const { startRegistration, startAuthentication } =
     await import("@simplewebauthn/browser");
@@ -21,36 +111,97 @@ async function authenticate(action) {
   });
   const start = action === "login" ? startAuthentication : startRegistration;
   const response = await start({ optionsJSON: options });
-  await api("auth/finish", { id, response });
-  location.reload();
+  complete(await api("auth/finish", { id, response }));
 }
-function login(message) {
+function login(message, mailEnabled = false) {
+  el("mailForm").hidden = !mailEnabled;
+  document.querySelector("#methods .separator").hidden = !mailEnabled;
+  if (!mailEnabled) el("signin").classList.add("primary");
   el("welcome").hidden = false;
-  el("notice").textContent = message;
-  function mode(create) {
-    el("notice").textContent = "";
-    el("enroll").hidden = !create;
-    el("register").hidden = el("signin").hidden = create;
-    if (create) el("username").focus();
+  import("./landing.js").then((m) => m.mount());
+  el("loginOpen").onclick = () => begin("signin");
+  el("start").onclick = el("endStart").onclick = () => begin("signup");
+  if (message) {
+    begin("signin");
+    el("notice").textContent = message;
   }
-  el("register").onclick = () => mode(true);
-  el("back").onclick = () => mode(false);
-  for (const [id, action] of [
-    ["signin", "login"],
-    ["create", "register"],
-  ]) {
-    el(id).onclick = async () => {
-      el(id).disabled = true;
-      el("notice").textContent = "";
-      try {
-        await authenticate(action);
-      } catch (e) {
-        el("notice").textContent = e.message;
-      } finally {
-        el(id).disabled = false;
-      }
-    };
+}
+access.querySelector(".dismiss").onclick = () => {
+  if (!busy) access.close();
+};
+access.oncancel = (e) => {
+  if (busy || !el("saved").hidden) e.preventDefault();
+};
+access.onclose = () => {
+  pending = null;
+  el("secret").textContent =
+    el("codes").textContent =
+    el("authCode").value =
+      "";
+  el("qr").width = 0;
+};
+el("done").onclick = () => location.reload();
+el("back").onclick = () => {
+  if (!busy) begin(pending?.link ? "link" : "signin");
+};
+el("register").onclick = () => {
+  if (!busy) {
+    stage("enroll", "Create a passkey", true);
+    el("username").focus();
   }
+};
+el("signin").onclick = task(() => authenticate("login"));
+el("enroll").onsubmit = task(() => authenticate("register"));
+el("mailForm").onsubmit = task(async () => {
+  const address = el("address").value.trim(),
+    link = phase === "link";
+  const { id } = await api("auth/email", { address, link });
+  pending = { id, link };
+  promptCode(
+    "mail",
+    "We sent a code to " +
+      address +
+      ". It expires in 10 minutes. Go back to request another.",
+  );
+});
+el("verifyForm").onsubmit = task(async () => {
+  const code = el("authCode").value.trim();
+  if (phase === "mail")
+    complete(await api("auth/confirm", { ...pending, code }));
+  else if (phase === "login")
+    complete(await api("auth/verify", { ...pending, code }));
+  else if (phase === "enable") {
+    const { codes } = await api("auth/factor/enable", { code });
+    stage("saved", "2FA enabled");
+    el("codes").textContent = codes.join("\n");
+    el("secret").textContent = "";
+    el("qr").width = 0;
+  } else if (phase === "disable")
+    complete(await api("auth/factor/disable", { code }));
+});
+function security(store) {
+  el("linkEmail").hidden = !store.mailEnabled || !!store.email;
+  el("linkEmail").onclick = () => begin("link");
+  el("factor").hidden = !store.name;
+  el("factor").textContent = store.twoFactor ? "Disable 2FA" : "Enable 2FA";
+  el("factor").onclick = task(async () => {
+    el("account").open = false;
+    if (store.twoFactor)
+      return promptCode(
+        "disable",
+        "Enter a fresh authenticator or recovery code to turn off 2FA. Your other sessions will be signed out.",
+      );
+    const [qr, data] = await Promise.all([
+      import("qrcode"),
+      api("auth/factor/begin"),
+    ]);
+    el("secret").textContent = data.secret;
+    await qr.default.toCanvas(el("qr"), data.uri, { width: 188, margin: 3 });
+    promptCode(
+      "enable",
+      "Scan this QR code with an authenticator app, then enter its six-digit code. This signs out your other devices.",
+    );
+  });
 }
 async function encode(parts) {
   return Promise.all(
@@ -106,10 +257,26 @@ export async function connect() {
     let store;
     if (import.meta.env.DEV) store = await (await import("./local.js")).local();
     else {
-      const { name, id, parts, revision } = await api("load");
+      const {
+        name,
+        id,
+        parts,
+        revision,
+        twoFactor,
+        email,
+        guest,
+        mailEnabled,
+      } = await api("load");
+      if (guest) {
+        login("", mailEnabled);
+        return new Promise(() => {});
+      }
       let current = revision;
       store = {
         name,
+        mailEnabled,
+        twoFactor,
+        email,
         parts: decode(parts),
         async save(next) {
           const before = current;
@@ -131,7 +298,8 @@ export async function connect() {
   }
 }
 export function accountTools(getParts, save, store) {
-  el("who").textContent = store.name || "Local browser";
+  security(store);
+  el("who").textContent = store.email || store.name || "Local browser";
   el("another").hidden = el("logout").hidden = !store.name;
   el("logout").onclick = async () => {
     try {

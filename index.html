@@ -31,34 +31,183 @@
           <b id="who"></b><button id="backup">Export inventory</button>
           <button id="restore">Import inventory</button
           ><input type="file" hidden accept=".json" id="importFile" />
-          <button id="another">Add a passkey</button
+          <button id="linkEmail">Link email</button
+          ><button id="factor">Enable 2FA</button
+          ><button id="another">Add a passkey</button
           ><button id="logout">Sign out</button>
         </div>
       </details>
     </header>
     <div id="welcome" hidden>
-      <div class="entry">
-        <div class="brand">GRIDLINE</div>
-        <h1>Your component cabinet</h1>
-        <p>Sign in with a passkey to manage your inventory across devices.</p>
-        <button class="primary" id="signin">Sign in with a passkey</button>
-        <button id="register">Create an account</button>
-        <div id="enroll" hidden>
-          <label
-            >Username<input
-              id="username"
-              autocomplete="username"
-              placeholder="3–32 letters, digits, _ or -"
-          /></label>
-          <p>
-            Save your passkey in a synced password manager. You’ll need it to
-            sign in again.
-          </p>
-          <button class="primary" id="create">
-            Create account with passkey</button
-          ><button id="back">Back to sign in</button>
+      <div class="sitebar">
+        <a class="word" href="#welcome" aria-label="Gridline home"
+          ><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor">
+            <path
+              d="M1 8 15 1l15 7-14 7zm0 3 13.5 6.5V31L1 24zm16.5 6.5L31 11v6l-13.5 6.5zm0 9L31 20v4l-13.5 7z"
+            /></svg
+          >Gridline</a
+        >
+        <div class="jumpLinks">
+          <a href="#features">Features</a><a href="#faq">FAQ</a>
         </div>
-        <div role="alert" id="notice"></div>
+        <a
+          class="repo"
+          href="https://github.com/Rohan317685/Gridline-"
+          target="_blank"
+          rel="noopener"
+          ><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor">
+            <path
+              d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.2c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.2 1.77 1.2 1.03 1.78 2.71 1.26 3.38.97.1-.75.4-1.26.74-1.55-2.58-.3-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.19-3.12-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.19 1.19a11 11 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.85 1.19 3.12 0 4.46-2.72 5.44-5.31 5.73.42.36.79 1.07.79 2.16v3.21c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+            /></svg
+          >Star on GitHub</a
+        >
+        <button class="darkBtn" id="loginOpen">
+          Sign in <i data-lucide="arrow-up-right"></i>
+        </button>
+      </div>
+      <div class="graph">
+        <div class="intro">
+          <div class="pitch">
+            <div class="kicker">
+              <i data-lucide="cpu"></i> Electronics inventory
+            </div>
+            <h1>
+              Every part.<br />In its
+              <em
+                >place.<svg viewBox="0 0 260 20" preserveAspectRatio="none">
+                  <path
+                    d="M4 16Q125 -4 256 11"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-width="6"
+                  /></svg
+              ></em>
+            </h1>
+            <p>
+              Map your drawers, track stock, and find the exact component you
+              need before you order it twice.
+            </p>
+            <div class="actions">
+              <button id="start" class="orangeBtn">
+                Get started free <i data-lucide="arrow-right"></i></button
+              ><a href="#features"
+                ><i data-lucide="circle-play"></i>See how it works</a
+              >
+            </div>
+          </div>
+          <div class="bench">
+            <div class="caseShadow"></div>
+            <div class="machine">
+              <div class="cab">
+                <div class="cap"></div>
+                <div class="side"></div>
+                <div class="fascia">
+                  GRIDLINE
+                  <div></div>
+                  <small>GL–130</small>
+                </div>
+                <div id="bins"></div>
+              </div>
+            </div>
+            <div class="sticker">
+              <div id="partArt"></div>
+              <div>
+                <b id="partTitle"></b>
+                <div id="partCount"></div>
+              </div>
+              <button aria-label="Next component" id="advance">
+                <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+            <div class="hint">
+              <i data-lucide="mouse-pointer-click"></i> Click a drawer
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="belt" aria-hidden="true"></div>
+      <div class="walk" id="features">
+        <div class="kicker">01 / Workbench</div>
+        <h2>Take it for a spin.</h2>
+        <div class="tour">
+          <div class="steps">
+            <button data-step-demo="0">
+              <i data-lucide="search"></i>
+              <div>
+                Find a part
+                <p>
+                  Search by value, package, notes or LCSC number. Jump straight
+                  to the right drawer.
+                </p>
+              </div>
+            </button>
+            <button data-step-demo="1">
+              <i data-lucide="table-2"></i>
+              <div>
+                Count your stock
+                <p>
+                  Adjust quantities in the spreadsheet. The cabinet and table
+                  share one inventory.
+                </p>
+              </div>
+            </button>
+            <button data-step-demo="2">
+              <i data-lucide="box"></i>
+              <div>
+                Inspect in 3D
+                <p>
+                  Drag to rotate a part. Attach an STL or GLB file to your own
+                  components.
+                </p>
+              </div>
+            </button>
+          </div>
+          <div class="window">
+            <div class="winHead">
+              Interactive demo <small>Sample stock</small>
+            </div>
+            <div id="example"></div>
+          </div>
+        </div>
+      </div>
+      <div class="walk" id="faq">
+        <div class="kicker">02 / FAQ</div>
+        <h2>Good to know.</h2>
+        <details>
+          <summary>How many drawers do I get?</summary>
+          Each cabinet has 130 drawers, A1 through Z5. You can keep multiple
+          parts in a drawer.
+        </details>
+        <details>
+          <summary>Can I bring my existing inventory?</summary>
+          Yes. In Gridline, choose Account → Export inventory. Sign in on the
+          new device and use Import inventory to replace its contents with your
+          JSON backup.
+        </details>
+        <details>
+          <summary>Can I use Gridline across devices?</summary>
+          Yes. Sign in to the same account and refresh to see your latest
+          changes. If you already use a passkey, link your email under Account
+          first.
+        </details>
+        <details>
+          <summary>How do I protect my account?</summary>
+          Sign in with a passkey or a code sent to your email. Turn on
+          two-factor authentication under Account to require a second code from
+          your authenticator app.
+        </details>
+        <div class="bottomLine">
+          <b>Gridline</b
+          ><a
+            href="https://github.com/Rohan317685/Gridline-"
+            target="_blank"
+            rel="noopener"
+            ><i data-lucide="star"></i>Star on GitHub</a
+          ><button class="orangeBtn" id="endStart">
+            Get started free <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
       </div>
     </div>
     <main>
@@ -150,6 +299,71 @@
           ><button class="primary">Save part</button>
         </section>
       </form>
+    </dialog>
+    <dialog id="access" class="entry" aria-labelledby="authTitle">
+      <button class="dismiss" aria-label="Close">×</button>
+      <div class="brand">GRIDLINE</div>
+      <h2 id="authTitle"></h2>
+      <div id="choices">
+        <p id="explain"></p>
+        <form id="mailForm">
+          <label
+            >Email address<input
+              type="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              id="address"
+              placeholder="you@example.com"
+          /></label>
+          <button class="primary">Email me a code</button>
+        </form>
+        <div id="methods">
+          <div class="separator">or</div>
+          <button id="signin">Sign in with a passkey</button>
+          <button id="register">Create a passkey account</button>
+        </div>
+      </div>
+      <form id="enroll" hidden>
+        <label
+          >Username<input
+            required
+            id="username"
+            autocomplete="username"
+            placeholder="3–32 letters, digits, _ or -"
+        /></label>
+        <p>Save your passkey in a synced password manager.</p>
+        <button class="primary" id="create">Create account with passkey</button>
+      </form>
+      <form id="verifyForm" hidden>
+        <p id="instruction"></p>
+        <div id="pairing" hidden>
+          <canvas id="qr"></canvas>
+          <details>
+            <summary>Manual setup key</summary>
+            <code id="secret"></code>
+          </details>
+        </div>
+        <label id="codeLabel" for="authCode">Verification code</label>
+        <input
+          id="authCode"
+          required
+          autocomplete="one-time-code"
+          maxlength="20"
+          autocapitalize="characters"
+        />
+        <button class="primary" id="verify">Verify</button>
+      </form>
+      <div id="saved" hidden>
+        <p>
+          Keep these one-time recovery codes somewhere safe. Each replaces your
+          authenticator code once. You’ll still need your passkey or email.
+        </p>
+        <pre id="codes"></pre>
+        <button class="primary" id="done">I saved my codes</button>
+      </div>
+      <div role="alert" id="notice"></div>
+      <button id="back">Back</button>
     </dialog>
     <script type="module" src="/main.js"></script>
   </body>

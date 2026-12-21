@@ -1,3 +1,5 @@
+import { emailSchema, requestMail, confirmMail } from "./email.js";
+import { schema, factors } from "./factors.js";
 import { DurableObject } from "cloudflare:workers";
 import {
   generateRegistrationOptions,
@@ -66,6 +68,8 @@ export class Gridline extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(`
+ ${schema}
+ ${emailSchema}
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, revision INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS keys(id TEXT PRIMARY KEY, owner TEXT, pub BLOB, counter INTEGER);
  CREATE TABLE IF NOT EXISTS sessions(hash BLOB PRIMARY KEY, owner TEXT, expires INTEGER);
@@ -90,6 +94,76 @@ export class Gridline extends DurableObject {
       hash,
       now,
     );
+    const second = factors(sql, now);
+    const issue = (owner, extra = {}) => {
+      const token = crypto.randomUUID();
+      sql("DELETE FROM sessions WHERE hash=?", hash);
+      sql(
+        "INSERT INTO sessions VALUES(?,?,?)",
+        digest(token),
+        owner,
+        now + ttl * 1000,
+      );
+      return reply(extra, 200, cookie(token, ttl));
+    };
+    const signedIn = (owner) =>
+      second.enabled(owner)
+        ? reply({ ticket: second.challenge(owner) })
+        : issue(owner);
+    if (path === "/api/auth/email" || path === "/api/auth/confirm") {
+      if (data.link && !user) return error("Sign in first.", 401);
+      const link = data.link ? user.id : "";
+      if (path === "/api/auth/email")
+        return requestMail(
+          this.env,
+          sql,
+          reply,
+          error,
+          data.address,
+          link,
+          now,
+          rpID === "localhost",
+        );
+      return this.ctx.storage.transactionSync(() => {
+        const result = confirmMail(this.env, sql, data, link, now);
+        if (!result) return error("Check your code or request a new one.");
+        if (result.conflict)
+          return error(
+            "This address or account is already linked. Accounts cannot be merged.",
+            409,
+          );
+        if (link) return reply({ linked: true });
+        return signedIn(result.owner);
+      });
+    }
+    if (path === "/api/auth/verify") {
+      const owner = second.finish(data.ticket, data.code);
+      return owner
+        ? issue(owner)
+        : error(
+            "Invalid or expired code. Use a fresh code or restart sign-in.",
+            401,
+          );
+    }
+    if (path.startsWith("/api/auth/factor/")) {
+      if (!user) return error("Sign in first.", 401);
+      const active = second.enabled(user.id);
+      if (!active && path.endsWith("/begin"))
+        return reply(second.begin(user, hash));
+      return this.ctx.storage.transactionSync(() => {
+        if (!active && path.endsWith("/enable")) {
+          const codes = second.enable(user.id, hash, data.code);
+          if (codes) return issue(user.id, { codes });
+        }
+        if (
+          active &&
+          path.endsWith("/disable") &&
+          second.disable(user.id, data.code)
+        )
+          return issue(user.id);
+        return error("Enter a fresh code or start setup again.");
+      });
+    }
     if (path === "/api/logout") {
       sql("DELETE FROM sessions WHERE hash=?", hash);
       return reply({}, 200, cookie("", 0));
@@ -116,7 +190,11 @@ export class Gridline extends DurableObject {
           : await generateRegistrationOptions({
               rpID,
               rpName: "Gridline",
-              userName: name,
+              userName:
+                action === "add"
+                  ? sql("SELECT address FROM mailboxes WHERE owner=?", owner)[0]
+                      ?.address || name
+                  : name,
               userID: new TextEncoder().encode(owner),
               authenticatorSelection: {
                 residentKey: "required",
@@ -183,6 +261,16 @@ export class Gridline extends DurableObject {
             return error("Sign in again.", 401);
           const result = await verifyRegistrationResponse(check);
           if (!result.verified) return error("Passkey verification failed.");
+          if (
+            action === "add" &&
+            !sql(
+              "SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?",
+              hash,
+              owner,
+              Date.now(),
+            ).length
+          )
+            return error("Sign in again.", 401);
           const key = result.registrationInfo.credential;
           this.ctx.storage.transactionSync(() => {
             if (action === "register")
@@ -199,16 +287,11 @@ export class Gridline extends DurableObject {
       } catch {
         return error("Could not verify this passkey. Please try again.", 401);
       }
-      const token = crypto.randomUUID();
-      sql("DELETE FROM sessions WHERE hash=?", hash);
-      sql(
-        "INSERT INTO sessions VALUES(?,?,?)",
-        digest(token),
-        owner,
-        now + ttl * 1000,
-      );
-      return reply({}, 200, cookie(token, ttl));
+      if (action === "login") return signedIn(owner);
+      return issue(owner);
     }
+    if (!user && path === "/api/load")
+      return reply({ guest: true, mailEnabled: !!this.env.RESEND_API_KEY });
     if (!user) return error("Sign in again to continue.", 401);
     if (path === "/api/load") {
       const content = sql(
@@ -217,7 +300,14 @@ export class Gridline extends DurableObject {
       )
         .map((c) => c.body)
         .join("");
-      return reply({ ...user, parts: content ? JSON.parse(content) : [] });
+      return reply({
+        ...user,
+        email: sql("SELECT address FROM mailboxes WHERE owner=?", user.id)[0]
+          ?.address,
+        mailEnabled: !!this.env.RESEND_API_KEY,
+        twoFactor: second.enabled(user.id),
+        parts: content ? JSON.parse(content) : [],
+      });
     }
     if (path === "/api/save") {
       if (data.id !== user.id || data.revision !== user.revision)

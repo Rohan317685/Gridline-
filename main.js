@@ -1,6 +1,7 @@
 import { openDrawer, lift } from "./motion.js";
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./landing.css";
 import { connect, accountTools } from "./accounts.js";
 
 import {
@@ -297,7 +298,11 @@ function select(s) {
 }
 query.oninput = render;
 document.onkeydown = (e) => {
-  if (e.key === "/" && !dialog.open && document.activeElement !== query) {
+  if (
+    e.key === "/" &&
+    !document.querySelector("dialog[open]") &&
+    document.activeElement !== query
+  ) {
     e.preventDefault();
     query.focus();
   }

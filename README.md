@@ -12,11 +12,20 @@ npx wrangler login
 npm run deploy
 ```
 
-Authorize Wrangler in your browser. Wrangler builds the frontend via the npm script and provisions the custom domain, static assets, authentication rate limiter and SQLite Durable Object using wrangler.jsonc. No separate database creation, API keys in source, email provider or Raspberry Pi server is needed. Deploy the Worker, since static hosting alone cannot run the account API.
+Authorize Wrangler in your browser. Wrangler builds the frontend via the npm script and provisions the custom domain, static assets, authentication rate limiter and SQLite Durable Object using wrangler.jsonc. Passkeys and authenticator 2FA work without an email provider. Email login requires the Resend setup below. Deploy the Worker, since static hosting alone cannot run the account API.
 
 Use the Workers Free plan and monitor usage in Cloudflare. Free plan quotas apply, including requests, CPU time, storage and database operations. Public signup can consume quotas. This project is intended for a small group. Keep backups.
 
-After the domain and certificate activate, open https://gridline.r0han.dev and choose **Create an account**. Anyone can register. Choose a unique username and save the passkey. A passkey manager with syncing is recommended. Use **Account → Add a passkey** to register a backup device or security key while signed in. Sessions last seven days. Losing every passkey and session means there is no self-service account recovery. Sign out on shared devices.
+## Sign-in and email setup
+
+Open https://gridline.r0han.dev while signed out to see the interactive homepage. **Get started free** supports public signup. **Sign in** works with a saved passkey or, once configured, a six-digit email code. Both methods use the same optional second factor. Sessions last seven days.
+
+1. Add `r0han.dev` at [Resend Domains](https://resend.com/domains). Copy the sending verification records Resend specifies into Cloudflare DNS. Keep the Gridline Worker record and any existing inbound email records. Leave email receiving disabled in Resend. Wait for verification. Gridline sends as `login@r0han.dev`. To use a dedicated verified sending subdomain instead, set the Worker's `MAIL_DOMAIN` variable to that subdomain.
+2. Create a [Resend API key](https://resend.com/api-keys) with sending access restricted to that domain. In the checkout run `npx wrangler secret put RESEND_API_KEY` and paste it at the private prompt. Keep it out of Git, chat and Vite variables. This updates the existing Worker. Deploy the latest code using `npm run deploy`. No key means the site only offers passkeys.
+3. **Existing users should sign in by passkey first**, then use **Account → Link email** and confirm the code. Starting with an unlinked address creates a separate empty account. Inventories never merge automatically. Email users can also choose **Account → Add a passkey**.
+4. Use **Account → Enable 2FA**, scan with an authenticator app and enter its code. Store the eight one-time recovery codes safely. Each replaces the authenticator step once. You still need the first factor. Changing 2FA signs out other sessions. To replace a lost authenticator, use separate recovery codes for login and disabling 2FA, then enroll the new device. Losing all factors and recovery options can lock you out.
+
+Email codes expire after ten minutes with five attempts, a minute between requests per address and a site-wide ceiling of 90 sends per rolling day. Monitor the provider's daily and monthly free quotas. A delivery outage or quota exhaustion can interrupt email login, so save a passkey too. Resend receives the destination and message for delivery. QR codes are generated in the browser. Authenticator secrets are held in the private Cloudflare database, outside inventory exports.
 
 ## Move the existing cabinet
 
@@ -34,3 +43,10 @@ Run `npm run cloud` and open http://localhost:8787 for the Worker emulator. Use 
 For the browser smoke test, also run `npm run dev` on port 5173. With Python Playwright and Chromium available, run `python tests/accounts.py`. The test uses temporary browser profiles and virtual authenticators, creating test accounts only in the local emulator.
 
 Run `npm run build && npx wrangler deploy --dry-run` to check packaging without publishing.
+
+For the end-to-end email and 2FA test, stop the normal emulator, build and run the local-only test mailbox configuration in one terminal, then run `python tests/security.py` in another. The test starts a loopback inbox on port 8799 and waits through the email cooldown. It uses no real delivery credentials.
+
+```sh
+npm run build
+npx wrangler dev --local --host localhost --port 8787 --var LOCAL_MAILBOX:1 --var RESEND_API_KEY:local-test
+```
