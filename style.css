@@ -249,7 +249,7 @@ output {
   inset: 0;
   display: grid;
   place-items: center;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
   user-select: none;
 }
@@ -269,9 +269,7 @@ output {
   position: absolute;
   transform-style: preserve-3d;
   display: grid;
-  grid-template-columns: repeat(15, 1fr);
-  grid-template-rows: repeat(4, 1fr) 1.24fr 1.38fr;
-  gap: 9px 5px;
+  grid-template-rows: minmax(0, 1fr);
   background: linear-gradient(115deg, #42464b, #212428 52%, #36393d);
   padding: 16px;
   border-radius: 9px;
@@ -306,7 +304,7 @@ output {
 }
 .drawer {
   position: relative;
-  grid-column: span 3;
+
   flex-direction: column;
   gap: 2px;
   border-radius: 5px;
@@ -325,13 +323,29 @@ output {
     0 4px 4px #0009,
     inset 0 0 0 3px #ffffff47,
     inset 0 -5px 4px #4b505633;
-  transition: transform 0.18s;
 }
-.drawer:nth-of-type(n + 21) {
-  grid-column: span 5;
+#drawers {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: 65px;
+  gap: 9px 6px;
+  overflow: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #969ca2 #242629;
+  scroll-snap-type: y proximity;
+  scroll-padding: 4px;
 }
-.drawer:last-child {
-  grid-column: span 15;
+.drawer {
+  scroll-snap-align: start;
+}
+#jump {
+  margin: 0;
+  width: auto;
+  padding: 3px 6px;
+  font-size: 13px;
+  cursor: pointer;
 }
 .drawer:after {
   content: "";
@@ -368,7 +382,6 @@ output {
     0 0 0 3px #fa5a16,
     0 5px 5px #0005,
     inset 0 0 0 3px #ffffff55;
-  transform: translateZ(9px);
 }
 .selected b {
   color: #bf410b;
@@ -560,4 +573,17 @@ canvas {
   top: auto;
   transform-origin: bottom;
   transform: rotateX(90deg);
+}
+@media (max-width: 480px) {
+  footer span {
+    max-width: 125px;
+  }
+  .corner {
+    left: 9px;
+    gap: 5px;
+    padding: 6px;
+  }
+  #stage > .tools {
+    right: 9px;
+  }
 }

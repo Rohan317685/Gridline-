@@ -40,9 +40,31 @@ const icons = () =>
       FileBox,
     },
   });
-const slots = [5, 5, 5, 5, 3, 1].flatMap((n, i) =>
-  Array.from({ length: n }, (_, j) => "ABCDEF"[i] + (j + 1)),
+const rows = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+const columns = 5;
+const slots = rows.flatMap((row) =>
+  Array.from({ length: columns }, (_, i) => row + (i + 1)),
 );
+const drawers = $("#drawers");
+drawers.style.setProperty("--columns", columns);
+const jump = $("#jump");
+jump.innerHTML =
+  '<option value="" disabled>Jump to row</option>' +
+  rows
+    .map((row) => '<option value="' + row + '">Row ' + row + "</option>")
+    .join("");
+jump.onchange = () => select(jump.value + "1");
+function reveal(slot) {
+  const button = drawers.querySelector('[data-slot="' + slot + '"]');
+  if (!button) return;
+  const top = button.offsetTop;
+  if (
+    top < drawers.scrollTop ||
+    top + button.offsetHeight > drawers.scrollTop + drawers.clientHeight
+  )
+    drawers.scrollTop = top - 4;
+  jump.value = "";
+}
 let parts = (await get("inventory")) || [],
   current = "A1",
   table = false,
@@ -58,9 +80,8 @@ const form = $("form"),
   dialog = $("dialog"),
   fields = form.elements,
   query = $("#query");
-fields.slot.innerHTML =
-  slots.map((s) => "<option>" + s + "</option>").join("");
-const inside = (s) => parts.filter((p) => p.slot === s);
+fields.slot.innerHTML = slots.map((s) => "<option>" + s + "</option>").join("");
+
 function render() {
   const q = query.value.toLowerCase().trim();
   const hits = parts.filter((p) =>
@@ -73,24 +94,32 @@ function render() {
           .includes(word),
       ),
   );
-  const matches = (s) =>
-    hits.some((p) => p.slot === s) || s.toLowerCase().includes(q);
+  const grouped = new Map();
+  for (const p of parts) {
+    if (!grouped.has(p.slot)) grouped.set(p.slot, []);
+    grouped.get(p.slot).push(p);
+  }
+  const inside = (s) => grouped.get(s) || [];
+  const matching = new Set(hits.map((p) => p.slot));
+  const matches = (s) => matching.has(s) || s.toLowerCase().includes(q);
+
   $("#stats").innerHTML =
     '<span><i data-lucide="cpu"></i>' +
     parts.length +
     ' parts</span><span><i data-lucide="package"></i>' +
     parts.reduce((n, p) => n + p.qty, 0).toLocaleString() +
     ' units</span><span><i data-lucide="layers"></i>' +
-    new Set(parts.map((p) => p.slot)).size +
-    " / 24 drawers used</span>";
+    grouped.size +
+    " / " +
+    slots.length +
+    " drawers used</span>";
   $("#grid").classList.toggle("active", !table);
   $("#sheet").classList.toggle("active", table);
   $("#workspace").hidden = table;
   if (!table) rotate();
   $("article").hidden = !table;
-  $("#rack").innerHTML =
-    '<div class="leftWall"></div><div class="base"></div>' +
-    slots
+  if (!table) {
+    drawers.innerHTML = slots
       .map((s) => {
         const list = inside(s);
         return (
@@ -112,6 +141,12 @@ function render() {
         );
       })
       .join("");
+    reveal(
+      q
+        ? slots.find((s) => s.toLowerCase() === q) || slots.find(matches)
+        : current,
+    );
+  }
   const list = q ? hits : inside(current);
   const idx = slots.indexOf(current);
   const detail = q ? "Search results" : "Drawer " + current;
@@ -163,8 +198,9 @@ function render() {
       : "");
   if (q) $("#clear").onclick = () => select(current);
   else {
-    $("#prev").onclick = () => select(slots[(idx + 23) % 24]);
-    $("#next").onclick = () => select(slots[(idx + 1) % 24]);
+    $("#prev").onclick = () =>
+      select(slots[(idx + slots.length - 1) % slots.length]);
+    $("#next").onclick = () => select(slots[(idx + 1) % slots.length]);
     $("#local").onclick = () => edit();
   }
   if (table) {
@@ -377,6 +413,7 @@ function rotate() {
 }
 new ResizeObserver(rotate).observe(scene);
 scene.onpointerdown = (e) => {
+  if (e.target === drawers) return;
   drag = [e.clientX, e.clientY, x, y];
 };
 scene.onpointermove = (e) => {

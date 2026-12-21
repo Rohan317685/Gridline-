@@ -36,7 +36,10 @@
     </section>
     <div id="workspace">
       <div id="stage">
-        <div class="corner"><i data-lucide="archive"></i>Cabinet 01</div>
+        <div class="corner">
+          <i data-lucide="archive"></i>Cabinet 01
+          <select id="jump" aria-label="Jump to row"></select>
+        </div>
         <div class="tools">
           <button title="Reset view" id="reset">
             <i data-lucide="rotate-ccw"></i></button
@@ -44,9 +47,15 @@
             <i data-lucide="maximize"></i>
           </button>
         </div>
-        <div id="scene"><div id="rack"></div></div>
+        <div id="scene">
+          <div id="rack">
+            <div class="leftWall"></div>
+            <div class="base"></div>
+            <div id="drawers"></div>
+          </div>
+        </div>
         <footer>
-          <span><i data-lucide="move-3d"></i>Drag to rotate</span>
+          <span><i data-lucide="move-3d"></i>Scroll rows · Drag to rotate</span>
           <div class="tools">
             <button id="minus" title="Zoom out">−</button><output></output
             ><button id="plus" title="Zoom in">+</button>
