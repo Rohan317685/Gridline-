@@ -207,7 +207,6 @@ function render() {
     const cols = {
       slot: "Drawer",
       part: "Part name",
-      lcsc: "LCSC #",
       pkg: "Package",
       qty: "Quantity",
       notes: "Notes",
