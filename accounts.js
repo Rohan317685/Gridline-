@@ -322,12 +322,49 @@ export function accountTools(getParts, save, store) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   };
-  el("restore").onclick = () => el("importFile").click();
+  const chooseFile = (merge) => {
+    const input = el("importFile");
+    input.dataset.mode = merge ? "merge" : "replace";
+    input.click();
+  };
+  el("merge").onclick = () => chooseFile(true);
+  el("restore").onclick = () => chooseFile(false);
   el("importFile").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     try {
       const next = decode(JSON.parse(await file.text()));
+      if (e.target.dataset.mode === "merge") {
+        const current = getParts();
+        const normalize = (value) => value.trim().toLowerCase();
+        const additions = [];
+        for (const item of next) {
+          const matches = (p) =>
+            p.id === item.id ||
+            (normalize(item.lcsc) &&
+              normalize(item.lcsc) === normalize(p.lcsc)) ||
+            (normalize(item.part) === normalize(p.part) &&
+              normalize(item.pkg) === normalize(p.pkg));
+          if (!current.some(matches) && !additions.some(matches))
+            additions.push(item);
+        }
+        if (!additions.length)
+          return alert("All parts are already in this inventory.");
+        if (
+          confirm(
+            "Add " +
+              additions.length +
+              " missing parts? Existing stock stays unchanged.\n" +
+              additions
+                .slice(0, 8)
+                .map((p) => p.slot + " · " + p.part + " × " + p.qty)
+                .join("\n") +
+              (additions.length > 8 ? "\n…" : ""),
+          )
+        )
+          await save([...current, ...additions]);
+        return;
+      }
       if (
         confirm(
           "Replace " +

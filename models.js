@@ -138,6 +138,20 @@ export function component(key) {
       box(dark, 3, 3, 1.1, 0, 0, 1.2);
       pins(3, 1.1, 4, -3.5);
       break;
+    case "sop": {
+      // SOP-16 body, pin 1 dimple and two rows of gull-wing leads.
+      box(dark, 9.9, 1.5, 3.9);
+      cyl(0x888888, 0.26, 0.025, -4.22, 0.76, 1.27);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 8; i++) {
+          const x = (i - 3.5) * 1.27;
+          box(metal, 0.42, 0.18, 0.48, x, 0, side * 2.15);
+          box(metal, 0.42, 0.9, 0.18, x, -0.36, side * 2.34);
+          box(metal, 0.42, 0.18, 0.74, x, -0.76, side * 2.65);
+        }
+      }
+      break;
+    }
     case "dip":
       box(dark, 5, 1.45, 3);
       cyl(0x888888, 0.17, 0.04, -1.85, 0.73, 1);

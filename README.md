@@ -30,8 +30,8 @@ Email codes expire after ten minutes with five attempts, a minute between reques
 ## Move the existing cabinet
 
 1. Update the original checkout and start the local version with `npm run dev`. Use `npm run dev -- --host 0.0.0.0` only on a trusted LAN if that is how you previously accessed the Pi.
-2. In the **same browser profile and exact address**, including port, as before, check your quantities. Choose **Account → Export inventory**. A new browser profile starts with the original 31-part example inventory. The repository's catalog.json also works as an import if you just want the original numbers.
-3. Sign in on the hosted site. Choose **Account → Import inventory** and select the JSON file. Confirm the count. Import replaces the current account's inventory. Export a backup first if needed.
+2. In the **same browser profile and exact address**, including port, as before, check your quantities. Choose **Account → Export inventory**. A new browser profile starts with the original 32-part example inventory. The repository's catalog.json also works as an import if you just want the original numbers.
+3. To preserve existing stock, use **Account → Add missing parts** with catalog.json. This skips matches by ID, LCSC number or name and package. For full replacement, sign in on the hosted site. Choose **Account → Import inventory** and select the JSON file. Confirm the count. Import replaces the current account's inventory. Export a backup first if needed.
 4. Reload and verify the new stock. The cloud copy and the old local copy are independent. Refresh to see edits made on another device. Concurrent saves with stale revisions are rejected.
 
 Built-in models use compact identifiers. Uploaded GLB and STL files are included in backups. The entire cloud inventory including encoded attachments must fit within an 8 MiB request. Each save sends the inventory, so keep models small. The production bundle excludes the local example catalog. The catalog is still in Git history. Keep private backups outside the repository.

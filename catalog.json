@@ -260,6 +260,16 @@
     "model": "ldo"
   },
   {
+    "id": "kit-F5",
+    "slot": "F5",
+    "part": "PAM8403 stereo amplifier",
+    "qty": 5,
+    "pkg": "SOP-16",
+    "notes": "Class D · 2.2–5.5 V · 2 × 3 W at 4 Ω · MSL 3 · Keep dry",
+    "lcsc": "C5122557",
+    "model": "sop-16"
+  },
+  {
     "id": "kit-G1",
     "slot": "G1",
     "part": "2-pin header",
