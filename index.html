@@ -4,112 +4,153 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Gridline • Component inventory</title>
-  <header>
-    <strong
-      ><svg width="32" height="32" viewBox="0 0 32 32" fill="#fa5821">
-        <path
-          d="M1 8 15 1l15 7-14 7zm0 3 13.5 6.5V31L1 24zm16.5 6.5L31 11v6l-13.5 6.5zm0 9L31 20v4l-13.5 7z"
-        /></svg
-      >Gridline</strong
-    >
-    <label class="search"
-      ><i data-lucide="search"></i
-      ><input
-        type="search"
-        id="query"
-        placeholder="Search components, LCSC #, drawer…"
-        aria-label="Search components"
-      /><kbd>/</kbd></label
-    >
-    <button class="primary" id="add"><i data-lucide="plus"></i>Add part</button>
-  </header>
-  <main>
-    <section>
-      <div>
-        <h1>Component inventory</h1>
-        <div id="stats"></div>
-      </div>
-      <nav>
-        <button id="grid"><i data-lucide="box"></i>Cabinet</button
-        ><button id="sheet"><i data-lucide="table-2"></i>Spreadsheet</button>
-      </nav>
-    </section>
-    <div id="workspace">
-      <div id="stage">
-        <div class="corner">
-          <i data-lucide="archive"></i>Cabinet 01
-          <select id="jump" aria-label="Jump to row"></select>
-        </div>
-        <div class="tools">
-          <button title="Reset view" id="reset">
-            <i data-lucide="rotate-ccw"></i></button
-          ><button id="expand" title="Toggle expanded view">
-            <i data-lucide="maximize"></i>
-          </button>
-        </div>
-        <div id="scene">
-          <div id="rack">
-            <div class="leftWall"></div>
-            <div class="base"></div>
-            <div id="drawers"></div>
-          </div>
-        </div>
-        <footer>
-          <span><i data-lucide="move-3d"></i>Scroll rows · Drag to rotate</span>
-          <div class="tools">
-            <button id="minus" title="Zoom out">−</button><output></output
-            ><button id="plus" title="Zoom in">+</button>
-          </div>
-        </footer>
-      </div>
-      <aside></aside>
-    </div>
-    <article hidden></article>
-  </main>
-  <dialog>
-    <form>
-      <section>
-        <h2></h2>
-        <button type="button" id="close" aria-label="Close">×</button>
-      </section>
-      <label
-        >Part name<input
-          required
-          name="part"
-          maxlength="120"
-          placeholder="e.g. 10 kΩ resistor"
-      /></label>
-      <div class="pair">
-        <label>LCSC number<input name="lcsc" placeholder="C25804" /></label
-        ><label>Package<input name="pkg" placeholder="0603" /></label>
-        <label
-          >Quantity<input
-            type="number"
-            name="qty"
-            min="0"
-            max="999999999"
-            required /></label
-        ><label>Drawer<select name="slot"></select></label>
-      </div>
-      <label
-        >Notes<input name="notes" placeholder="Manufacturer, value, tags…"
-      /></label>
-      <label
-        >3D model · optional (.stl or .glb)<input
-          type="file"
-          name="model"
-          accept=".stl,.glb"
-      /></label>
-      <div id="preview"></div>
-      <label id="remove"
-        ><input type="checkbox" name="drop" /> Remove attached model</label
+  <body class="loading">
+    <header>
+      <strong
+        ><svg width="32" height="32" viewBox="0 0 32 32" fill="#fa5821">
+          <path
+            d="M1 8 15 1l15 7-14 7zm0 3 13.5 6.5V31L1 24zm16.5 6.5L31 11v6l-13.5 6.5zm0 9L31 20v4l-13.5 7z"
+          /></svg
+        >Gridline</strong
       >
-      <p role="alert"></p>
+      <label class="search"
+        ><i data-lucide="search"></i
+        ><input
+          type="search"
+          id="query"
+          placeholder="Search components, LCSC #, drawer…"
+          aria-label="Search components"
+        /><kbd>/</kbd></label
+      >
+      <button class="primary" id="add">
+        <i data-lucide="plus"></i>Add part
+      </button>
+      <details id="account">
+        <summary>Account</summary>
+        <div>
+          <b id="who"></b><button id="backup">Export inventory</button>
+          <button id="restore">Import inventory</button
+          ><input type="file" hidden accept=".json" id="importFile" />
+          <button id="another">Add a passkey</button
+          ><button id="logout">Sign out</button>
+        </div>
+      </details>
+    </header>
+    <div id="welcome" hidden>
+      <div class="entry">
+        <div class="brand">GRIDLINE</div>
+        <h1>Your component cabinet</h1>
+        <p>Sign in with a passkey to manage your inventory across devices.</p>
+        <button class="primary" id="signin">Sign in with a passkey</button>
+        <button id="register">Create an account</button>
+        <div id="enroll" hidden>
+          <label
+            >Username<input
+              id="username"
+              autocomplete="username"
+              placeholder="3–32 letters, digits, _ or -"
+          /></label>
+          <p>
+            Save your passkey in a synced password manager. You’ll need it to
+            sign in again.
+          </p>
+          <button class="primary" id="create">
+            Create account with passkey</button
+          ><button id="back">Back to sign in</button>
+        </div>
+        <div role="alert" id="notice"></div>
+      </div>
+    </div>
+    <main>
       <section>
-        <button type="button" id="del">Delete</button
-        ><button class="primary">Save part</button>
+        <div>
+          <h1>Component inventory</h1>
+          <div id="stats"></div>
+        </div>
+        <nav>
+          <button id="grid"><i data-lucide="box"></i>Cabinet</button
+          ><button id="sheet"><i data-lucide="table-2"></i>Spreadsheet</button>
+        </nav>
       </section>
-    </form>
-  </dialog>
-  <script type="module" src="/main.js"></script>
+      <div id="workspace">
+        <div id="stage">
+          <div class="corner">
+            <i data-lucide="archive"></i>Cabinet 01
+            <select id="jump" aria-label="Jump to row"></select>
+          </div>
+          <div class="tools">
+            <button title="Reset view" id="reset">
+              <i data-lucide="rotate-ccw"></i></button
+            ><button id="expand" title="Toggle expanded view">
+              <i data-lucide="maximize"></i>
+            </button>
+          </div>
+          <div id="scene">
+            <div id="rack">
+              <div class="leftWall"></div>
+              <div class="base"></div>
+              <div id="drawers"></div>
+            </div>
+          </div>
+          <footer>
+            <span
+              ><i data-lucide="move-3d"></i>Scroll rows · Drag to rotate</span
+            >
+            <div class="tools">
+              <button id="minus" title="Zoom out">−</button><output></output
+              ><button id="plus" title="Zoom in">+</button>
+            </div>
+          </footer>
+        </div>
+        <aside></aside>
+      </div>
+      <article hidden></article>
+    </main>
+    <dialog>
+      <form>
+        <section>
+          <h2></h2>
+          <button type="button" id="close" aria-label="Close">×</button>
+        </section>
+        <label
+          >Part name<input
+            required
+            name="part"
+            maxlength="120"
+            placeholder="e.g. 10 kΩ resistor"
+        /></label>
+        <div class="pair">
+          <label>LCSC number<input name="lcsc" placeholder="C25804" /></label
+          ><label>Package<input name="pkg" placeholder="0603" /></label>
+          <label
+            >Quantity<input
+              type="number"
+              name="qty"
+              min="0"
+              max="999999999"
+              required /></label
+          ><label>Drawer<select name="slot"></select></label>
+        </div>
+        <label
+          >Notes<input name="notes" placeholder="Manufacturer, value, tags…"
+        /></label>
+        <label
+          >3D model · optional (.stl or .glb)<input
+            type="file"
+            name="model"
+            accept=".stl,.glb"
+        /></label>
+        <div id="preview"></div>
+        <label id="remove"
+          ><input type="checkbox" name="drop" /> Remove attached model</label
+        >
+        <p role="alert"></p>
+        <section>
+          <button type="button" id="del">Delete</button
+          ><button class="primary">Save part</button>
+        </section>
+      </form>
+    </dialog>
+    <script type="module" src="/main.js"></script>
+  </body>
 </html>

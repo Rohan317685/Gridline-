@@ -1,0 +1,50 @@
+import json
+from playwright.sync_api import sync_playwright
+import uuid, shutil
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--enable-unsafe-swiftshader'])
+
+    def signup():
+        p = b.new_page()
+        p.set_default_timeout(6000)
+        p.on('pageerror', lambda e: print('ERROR', e))
+        p.on('response', lambda r: print(r.status, r.url) if '/api/' in r.url else None)
+        cd = p.context.new_cdp_session(p)
+        cd.send('WebAuthn.enable')
+        cd.send('WebAuthn.addVirtualAuthenticator', {'options': {'protocol': 'ctap2', 'transport': 'internal', 'hasResidentKey': True, 'hasUserVerification': True, 'isUserVerified': True, 'automaticPresenceSimulation': True}})
+        p.goto('http://localhost:8787')
+        p.click('#register')
+        p.fill('#username', 'test' + uuid.uuid4().hex[:10])
+        p.click('#create')
+        p.wait_for_selector('#add')
+        assert '0 parts' in p.inner_text('#stats')
+        return p
+    p = signup()
+    p.click('#add')
+    p.fill('[name=part]', 'Private resistor')
+    p.click('form .primary')
+    p.wait_for_selector('.list button')
+    p.click('summary')
+    p.click('#logout')
+    p.click('#signin')
+    p.wait_for_selector('.list button')
+    assert 'Private resistor' in p.inner_text('.list')
+    q = signup()
+    local = b.new_page()
+    local.goto('http://localhost:5173')
+    local.click('summary')
+    with local.expect_download() as download:
+        local.click('#backup')
+    path = download.value.path()
+    assert sum((x['qty'] for x in json.load(open(path)))) == 1052
+    q.click('summary')
+    q.once('dialog', lambda dialog: dialog.accept())
+    q.set_input_files('#importFile', path)
+    q.wait_for_selector('#sample canvas')
+    q.reload()
+    q.wait_for_selector('#sample canvas')
+    assert '31 parts' in q.inner_text('#stats')
+    p.reload()
+    p.wait_for_selector('.list button')
+    assert 'Private resistor' in p.inner_text('.list')
+    print('Migration and separate inventories OK')

@@ -686,3 +686,96 @@ td:last-child {
     0 12px 26px #13243a30,
     0 0 0 1px #ffffffdd;
 }
+.loading header,
+.loading main {
+  display: none;
+}
+#welcome {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#d4d7dc 1px, transparent 1px) center/18px 18px,
+    #eff1f4;
+}
+.entry,
+#account > div {
+  background: white;
+  border: 1px solid #dfe2e6;
+  border-radius: 16px;
+  box-shadow: 0 14px 44px #25293512;
+}
+.entry {
+  width: min(410px, 92%);
+  padding: 34px;
+}
+.brand {
+  font-weight: 800;
+  color: #e94c16;
+  letter-spacing: 0.17em;
+  margin-bottom: 24px;
+}
+.entry p {
+  line-height: 1.6;
+  color: #686f79;
+}
+.entry button {
+  width: 100%;
+  margin-top: 12px;
+}
+.entry label {
+  display: block;
+  margin: 16px 0;
+}
+.entry input {
+  padding: 12px;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #ced2d9;
+  border-radius: 8px;
+}
+#notice {
+  color: #ac360f;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+#account {
+  position: relative;
+}
+#account summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+#account > div {
+  position: absolute;
+  right: 0;
+  top: 32px;
+  padding: 12px;
+  z-index: 12;
+  width: 215px;
+}
+#account b {
+  display: block;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+#account button {
+  width: 100%;
+  justify-content: flex-start;
+}
+@media (max-width: 520px) {
+  header strong {
+    font-size: 18px;
+    gap: 4px;
+  }
+  header #add {
+    padding: 10px;
+  }
+  #account summary {
+    font-size: 12px;
+  }
+  header {
+    gap: 6px;
+  }
+}
