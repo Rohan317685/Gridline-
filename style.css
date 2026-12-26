@@ -17,6 +17,7 @@ select {
 }
 button,
 strong,
+.cabinet-logo,
 header,
 section,
 nav,
@@ -59,9 +60,15 @@ header {
   padding: 18px 4%;
   border-bottom: 1px solid #e1e3e7;
 }
-strong {
+strong,
+.cabinet-logo {
   font-size: 24px;
   letter-spacing: -1px;
+}
+.cabinet-logo {
+  color: inherit;
+  font-weight: bold;
+  text-decoration: none;
 }
 .search {
   width: min(40%, 490px);
@@ -757,7 +764,7 @@ td:last-child {
   justify-content: flex-start;
 }
 @media (max-width: 520px) {
-  header strong {
+  .cabinet-logo {
     font-size: 18px;
     gap: 4px;
   }
