@@ -23,6 +23,7 @@ function stage(id, title, back = false) {
   el("authTitle").textContent = title;
   for (const item of ["choices", "enroll", "verifyForm", "saved"])
     el(item).hidden = item !== id;
+  el("access-policy").hidden = id !== "choices" && id !== "enroll";
   el("back").hidden = !back;
   access.querySelector(".dismiss").hidden = id === "saved";
   if (!access.open) access.showModal();

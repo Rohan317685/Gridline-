@@ -1210,6 +1210,27 @@ td:last-child {
 #drawer-spreadsheet tbody tr {
   cursor: default;
 }
+.site-policies {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 18px 4%;
+  background: white;
+  border-top: 1px solid #e1e4e8;
+  font-size: 13px;
+}
+.site-policies a,
+#access-policy a {
+  color: #a93616;
+  text-underline-offset: 3px;
+}
+#access-policy {
+  margin-top: 16px;
+  color: #555f6e;
+  font-size: 13px;
+  line-height: 1.5;
+}
 #drawer-spreadsheet .sheet-toolbar {
   border-top: 1px solid var(--sheet-line, #e3e5e8);
   border-radius: 15px 15px 0 0;

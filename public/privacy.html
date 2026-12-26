@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="How Gridline handles account information, inventory, and data from site visits."
+    />
+    <title>Privacy Policy · Gridline</title>
+    <link rel="stylesheet" href="/policies.css" />
+  </head>
+  <body>
+    <header class="policy-header">
+      <a class="policy-brand" href="/">Gridline</a>
+      <nav aria-label="Policies">
+        <a href="/privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="/terms.html">Terms and Conditions</a>
+      </nav>
+    </header>
+    <main class="policy-main">
+      <h1>Privacy Policy</h1>
+      <p class="policy-intro">
+        This policy explains what Gridline collects when you visit the site,
+        sign in, or use the hosted inventory. It also covers what the
+        browser-only development version stores on your device.
+      </p>
+
+      <section id="data-collection">
+        <h2>Data collection</h2>
+        <dl>
+          <dt>Account and sign-in</dt>
+          <dd>
+            Gridline stores your account ID and username, your email address if
+            you verify one, and the public credential information needed to
+            verify your passkey. Your passkey’s private key stays with your
+            authenticator or password manager. If you enable two-factor
+            authentication, Gridline stores the authenticator secret and hashed
+            recovery codes to verify the second step.
+          </dd>
+          <dt>Inventory and settings</dt>
+          <dd>
+            The hosted service stores the parts, quantities, locations, notes,
+            uploaded 3D models, cabinet dimensions, and spreadsheet settings and
+            custom values that you save. Inventory is tied to your account so
+            you can access it after signing in on another device.
+          </dd>
+          <dt>Site visits and security</dt>
+          <dd>
+            Gridline uses a session cookie to keep you signed in for up to seven
+            days. The hosting service processes network request information, and
+            Gridline uses the connecting IP address to rate-limit sign-in
+            requests. The main Gridline page loads Google AdSense, which may
+            collect device, request, and browsing information and use cookies or
+            similar technologies for advertising.
+          </dd>
+          <dt>Browser-only development mode</dt>
+          <dd>
+            The local development app stores inventory and settings in your
+            browser’s IndexedDB. Clearing site data clears that local copy.
+            Export an inventory backup first if you want to keep it.
+          </dd>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Service providers</h2>
+        <ul>
+          <li>
+            <strong>Cloudflare</strong> hosts the site and the database that
+            holds accounts, inventories, and settings.
+            <a href="https://www.cloudflare.com/privacypolicy/"
+              >Cloudflare Privacy Policy</a
+            >
+          </li>
+          <li>
+            <strong>Resend</strong> receives your email address and the
+            verification message when you request a sign-in or linking code on
+            the hosted site.
+            <a href="https://resend.com/legal/privacy-policy"
+              >Resend Privacy Policy</a
+            >
+          </li>
+          <li>
+            <strong>Google AdSense</strong> handles advertising on the main
+            page. Google explains how it uses data from sites that use its
+            services and how to manage ad preferences.
+            <a href="https://policies.google.com/technologies/partner-sites"
+              >Google’s partner site privacy information</a
+            >
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Retention and your choices</h2>
+        <p>
+          Gridline keeps hosted account information and saved inventory to
+          provide the service while you use your account. Sign-in codes expire
+          after ten minutes. Temporary verification and session records can
+          remain in storage until routine cleanup runs.
+        </p>
+        <p>
+          Use <strong>Account → Export inventory</strong> to download a JSON
+          inventory backup. Use <strong>Export CSV</strong> in the spreadsheet
+          to download rows and custom columns. You can edit or delete inventory
+          records and sign out to end your current session.
+        </p>
+        <p>
+          For questions or requests about access, correction, or account
+          deletion, ask the maintainer through the project page for a private
+          way to get in touch. Keep email addresses, credentials, and inventory
+          details out of public issues.
+          <a href="https://github.com/Rohan317685/Gridline-"
+            >Gridline project on GitHub</a
+          >
+        </p>
+      </section>
+
+      <section>
+        <h2>Policy updates</h2>
+        <p>Changes to this policy will appear on this page.</p>
+      </section>
+    </main>
+  </body>
+</html>
