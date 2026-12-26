@@ -270,12 +270,14 @@
           <div class="sheet-actions">
             <button id="edit-sheet" type="button"><i data-lucide="pencil"></i>Edit sheet</button>
             <button id="sheet-columns" type="button"><i data-lucide="columns-3"></i>Columns</button>
+            <button id="sheet-filter" type="button">Filter</button>
             <button id="export-sheet" class="primary" type="button"><i data-lucide="download"></i>Export CSV</button>
           </div>
         </div>
         <div id="sheet-bulk" class="sheet-toolbar" hidden>
           <span id="sheet-selection-count" role="status"></span>
           <div class="sheet-actions">
+            <button id="select-all-sheet-results" type="button" hidden>Select all matches</button>
             <button id="copy-sheet-rows" type="button">Copy rows</button>
             <button id="delete-sheet-rows" type="button">Delete rows</button>
             <button id="clear-sheet-selection" type="button">Clear selection</button>
@@ -283,6 +285,16 @@
         </div>
         <p id="sheet-message" role="status" hidden></p>
         <article id="sheet-table" aria-label="Spreadsheet data"></article>
+        <div id="sheet-pagination" class="sheet-toolbar" hidden>
+          <label>Rows per page <select id="sheet-page-size">
+            <option value="50">50</option><option value="100">100</option><option value="200">200</option>
+          </select></label>
+          <div class="sheet-actions">
+            <button id="previous-sheet-page" type="button">Previous</button>
+            <span id="sheet-page-number" role="status"></span>
+            <button id="next-sheet-page" type="button">Next</button>
+          </div>
+        </div>
       </div>
     </main>
     <dialog>
@@ -349,9 +361,15 @@
           <div id="sheet-column-list" role="group" aria-label="Spreadsheet columns"></div>
           <button id="reset-sheet-columns" type="button">Restore defaults</button>
         </div>
+        <div id="sheet-filter-settings" hidden>
+          <label>Column<select id="sheet-filter-column"></select></label>
+          <label>Condition<select id="sheet-filter-condition"></select></label>
+          <label id="sheet-filter-value-label">Value<input id="sheet-filter-value" maxlength="2000" /></label>
+        </div>
         <p id="sheet-error" role="alert" hidden></p>
         <div class="sheet-dialog-footer">
           <button id="delete-sheet" type="button">Delete sheet</button>
+          <button id="clear-sheet-filter" type="button" hidden>Clear filter</button>
           <button id="save-sheet" class="primary">Save sheet</button>
         </div>
       </form>

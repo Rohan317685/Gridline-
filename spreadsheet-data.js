@@ -18,6 +18,30 @@ export const defaultSheet = {
 export const sheetLimit = 512 * 1024;
 export const columnNameLimit = 80;
 export const cellLimit = 2000;
+export const filterConditions = {
+  contains: "Contains",
+  equals: "Equals",
+  blank: "Is empty",
+  filled: "Is not empty",
+  atMost: "At most",
+  atLeast: "At least",
+};
+
+export function validFilter(filter, keys) {
+  if (
+    !filter ||
+    !keys.has(filter.key) ||
+    !Object.hasOwn(filterConditions, filter.condition) ||
+    typeof filter.value !== "string" ||
+    filter.value.length > cellLimit
+  )
+    return false;
+  if (filter.condition === "blank" || filter.condition === "filled")
+    return filter.value === "";
+  if (filter.condition === "atMost" || filter.condition === "atLeast")
+    return filter.key === "qty" && /^\d{1,9}$/.test(filter.value);
+  return !!filter.value.trim();
+}
 
 const partId = (id) => typeof id === "string" && /^[-a-zA-Z0-9_]+$/.test(id);
 
@@ -49,6 +73,14 @@ export function validSheets(sheets) {
       return false;
     const customIds = new Set(custom.map((column) => column.id));
     if (customIds.size !== custom.length) return false;
+    if (
+      sheet?.filter !== undefined &&
+      !validFilter(
+        sheet.filter,
+        new Set([...Object.keys(columns), ...customIds]),
+      )
+    )
+      return false;
     if (
       !sheet ||
       typeof sheet.id !== "string" ||

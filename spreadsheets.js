@@ -1,5 +1,7 @@
 import {
   columns,
+  filterConditions,
+  validFilter,
   columnNameLimit,
   cellLimit,
   defaultColumns,
@@ -82,13 +84,20 @@ function tableCell(part, key, custom) {
   return escape(field(part, key, custom));
 }
 
-export function spreadsheets(store, getParts, redraw, saveParts) {
+export function spreadsheets(store, getParts, getQuery, saveParts) {
   let sheets = store.workbook?.sheets ?? [defaultSheet];
   let revision = store.workbook?.revision ?? 0;
   let active = defaultSheet.id;
   let sort = "slot",
     direction = 1;
-  let visibleRows = [];
+  const sortBySheet = new Map();
+  let results = [],
+    pageRows = [],
+    page = 0,
+    pageSize = 50,
+    previousQuery = "",
+    rangeAnchor;
+  const collator = new Intl.Collator(undefined, { numeric: true });
   const selected = new Set();
   let mode,
     chosen,
@@ -113,6 +122,14 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
   const deleteColumn = get("delete-sheet-column");
   const bulkDelete = get("delete-sheet-rows");
   const bulkCopy = get("copy-sheet-rows");
+  const selectMatches = get("select-all-sheet-results");
+  const filterButton = get("sheet-filter");
+  const filterColumn = get("sheet-filter-column");
+  const filterCondition = get("sheet-filter-condition");
+  const filterValue = get("sheet-filter-value");
+  const clearFilter = get("clear-sheet-filter");
+  const previousPage = get("previous-sheet-page");
+  const nextPage = get("next-sheet-page");
   columnName.maxLength = columnNameLimit;
   cellValue.maxLength = cellLimit;
   let editingColumn, editingPart;
@@ -139,13 +156,10 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
         button.setAttribute("aria-pressed", sheet.id === active);
         button.onclick = () => {
           if (busy) return;
-          if (active !== sheet.id) selected.clear();
+          if (active !== sheet.id) switchSheet(sheet.id);
           message("");
-          active = sheet.id;
-          sort = "slot";
-          direction = 1;
           renderTabs(true);
-          redraw();
+          render();
         };
         return button;
       }),
@@ -154,19 +168,76 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
     if (focus) tabs.querySelector('[aria-pressed="true"]').focus();
   }
 
-  function render(hits, searching) {
+  function switchSheet(id) {
+    active = id;
+    selected.clear();
+    rangeAnchor = undefined;
+    page = 0;
+    ({ sort, direction } = sortBySheet.get(id) ?? {
+      sort: "slot",
+      direction: 1,
+    });
+  }
+
+  function matchesFilter(part, rule, custom) {
+    if (!rule) return true;
+    const value = String(field(part, rule.key, custom) ?? "").trim();
+    const expected = rule.value.toLowerCase();
+    switch (rule.condition) {
+      case "blank":
+        return value === "";
+      case "filled":
+        return value !== "";
+      case "equals":
+        return value.toLowerCase() === expected;
+      case "atMost":
+        return Number(value) <= Number(expected);
+      case "atLeast":
+        return Number(value) >= Number(expected);
+      default:
+        return value.toLowerCase().includes(expected);
+    }
+  }
+
+  function render() {
     const sheet = current();
+    const query = getQuery().trim().toLowerCase();
+    if (query !== previousQuery) {
+      page = 0;
+      rangeAnchor = undefined;
+      previousQuery = query;
+    }
+    const words = query ? query.split(/\s+/) : [];
     const ids = sheet.partIds && new Set(sheet.partIds);
     const custom = customFields();
-    visibleRows = hits.filter((part) => !ids || ids.has(part.id));
-    const visibleIds = new Set(visibleRows.map((part) => part.id));
-    for (const id of selected) if (!visibleIds.has(id)) selected.delete(id);
+    results = getParts().filter((part) => {
+      if (
+        (ids && !ids.has(part.id)) ||
+        !matchesFilter(part, sheet.filter, custom)
+      )
+        return false;
+      if (!words.length) return true;
+      const text = [
+        part.part,
+        part.slot,
+        part.lcsc,
+        part.pkg,
+        part.notes,
+        ...Array.from(custom.keys(), (key) => field(part, key, custom)),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+    if (selected.size) {
+      const matchingIds = new Set(results.map((part) => part.id));
+      for (const id of selected) if (!matchingIds.has(id)) selected.delete(id);
+    }
     if (!sheet.columns.includes(sort)) {
       sort = sheet.columns[0];
       direction = 1;
     }
-    const collator = new Intl.Collator(undefined, { numeric: true });
-    visibleRows.sort(
+    results.sort(
       (a, b) =>
         direction *
         (sort === "qty"
@@ -176,10 +247,27 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
               field(b, sort, custom) ?? "",
             )),
     );
+    const pages = Math.max(1, Math.ceil(results.length / pageSize));
+    page = Math.min(page, pages - 1);
+    const offset = page * pageSize;
+    pageRows = results.slice(offset, offset + pageSize);
+    const count = results.length.toLocaleString();
     get("sheet-count").textContent =
-      visibleRows.length.toLocaleString() +
-      (visibleRows.length === 1 ? " part" : " parts");
-    get("export-sheet").disabled = !visibleRows.length;
+      pages > 1
+        ? (offset + 1).toLocaleString() +
+          "–" +
+          (offset + pageRows.length).toLocaleString() +
+          " of " +
+          count +
+          " parts"
+        : count + (results.length === 1 ? " part" : " parts");
+    get("sheet-pagination").hidden = results.length <= 50;
+    get("sheet-page-number").textContent =
+      "Page " + (page + 1) + " of " + pages;
+    previousPage.disabled = page === 0;
+    nextPage.disabled = page + 1 >= pages;
+    get("export-sheet").disabled = !results.length;
+    filterButton.textContent = sheet.filter ? "Filter · 1 active" : "Filter";
     table.innerHTML =
       '<table><thead><tr><th class="sheet-select" scope="col">' +
       '<input type="checkbox" data-sheet-control id="select-visible-sheet-rows" aria-label="Select all visible rows"></th>' +
@@ -209,7 +297,7 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
         .join("") +
       '<th class="sheet-add-column" scope="col"><button id="add-sheet-column" type="button" aria-label="Add column" title="Add column">+</button></th>' +
       "</tr></thead><tbody>" +
-      visibleRows
+      pageRows
         .map(
           (part) =>
             '<tr data-id="' +
@@ -224,9 +312,9 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
         )
         .join("") +
       "</tbody></table>" +
-      (!visibleRows.length
+      (!results.length
         ? '<div class="empty">' +
-          (searching
+          (query || sheet.filter
             ? "No matching parts."
             : sheet.partIds
               ? "No parts on this sheet. Use Edit sheet to add parts."
@@ -244,9 +332,15 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
       row.classList.toggle("sheet-row-selected", checkbox.checked);
     }
     const all = get("select-visible-sheet-rows");
-    all.disabled = !visibleRows.length || busy;
-    all.checked = selected.size > 0 && selected.size === visibleRows.length;
-    all.indeterminate = selected.size > 0 && selected.size < visibleRows.length;
+    const onPage = pageRows.filter((part) => selected.has(part.id)).length;
+    all.disabled = !pageRows.length || busy;
+    all.checked = onPage > 0 && onPage === pageRows.length;
+    all.indeterminate = onPage > 0 && onPage < pageRows.length;
+    selectMatches.hidden =
+      !all.checked ||
+      results.length <= selected.size ||
+      results.length <= pageRows.length;
+    selectMatches.disabled = busy;
     get("sheet-bulk").hidden = !selected.size;
     get("sheet-selection-count").textContent =
       selected.size.toLocaleString() + " selected";
@@ -257,8 +351,11 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
 
   table.addEventListener("change", ({ target }) => {
     if (target.id === "select-visible-sheet-rows") {
-      selected.clear();
-      if (target.checked) for (const part of visibleRows) selected.add(part.id);
+      rangeAnchor = undefined;
+      for (const part of pageRows) {
+        if (target.checked) selected.add(part.id);
+        else selected.delete(part.id);
+      }
     } else if (target.matches("[data-select-row]")) {
       const id = target.closest("tr").dataset.id;
       if (target.checked) selected.add(id);
@@ -269,6 +366,20 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
   });
 
   table.addEventListener("click", (event) => {
+    if (event.target.matches("[data-select-row]")) {
+      const id = event.target.closest("tr").dataset.id;
+      const start = results.findIndex((part) => part.id === rangeAnchor);
+      if (event.shiftKey && start >= 0) {
+        const end = results.findIndex((part) => part.id === id);
+        for (const part of results.slice(
+          Math.min(start, end),
+          Math.max(start, end) + 1,
+        ))
+          selected.add(part.id);
+        event.target.checked = true;
+      } else rangeAnchor = id;
+      return;
+    }
     const button = event.target.closest("button");
     if (!button) return;
     if (button.id === "add-sheet-column") return openField();
@@ -282,7 +393,10 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
     if (!key) return;
     direction = key === sort ? -direction : 1;
     sort = key;
-    redraw();
+    page = 0;
+    rangeAnchor = undefined;
+    sortBySheet.set(active, { sort, direction });
+    render();
     table.querySelector('[data-sort="' + key + '"]').focus();
   });
 
@@ -300,14 +414,33 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
       .join("\r\n");
   }
 
+  previousPage.onclick = () => {
+    page--;
+    render();
+  };
+  nextPage.onclick = () => {
+    page++;
+    render();
+  };
+  get("sheet-page-size").onchange = (event) => {
+    pageSize = Number(event.target.value);
+    page = 0;
+    render();
+  };
+  selectMatches.onclick = () => {
+    for (const part of results) selected.add(part.id);
+    updateRows();
+    bulkCopy.focus();
+  };
   get("clear-sheet-selection").onclick = () => {
     selected.clear();
+    rangeAnchor = undefined;
     message("");
     updateRows();
     get("select-visible-sheet-rows").focus();
   };
   bulkCopy.onclick = async () => {
-    const parts = visibleRows.filter((part) => selected.has(part.id));
+    const parts = results.filter((part) => selected.has(part.id));
     try {
       await navigator.clipboard.writeText(exportRows(parts, "\t"));
       message(
@@ -382,7 +515,7 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
 
   get("export-sheet").onclick = () => {
     const sheet = current();
-    const csv = exportRows(visibleRows, ",") + "\r\n";
+    const csv = exportRows(results, ",") + "\r\n";
     const url = URL.createObjectURL(
       new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
     );
@@ -511,28 +644,71 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
     notice.hidden = !message;
   }
 
+  function updateFilterValue() {
+    const condition = filterCondition.value;
+    const needsValue = condition !== "blank" && condition !== "filled";
+    get("sheet-filter-value-label").hidden = !needsValue;
+    filterValue.disabled = !needsValue;
+    filterValue.required = needsValue;
+    filterValue.inputMode =
+      condition === "atMost" || condition === "atLeast" ? "numeric" : "text";
+  }
+
+  function updateFilterConditions(condition = filterCondition.value) {
+    const choices = Object.entries(filterConditions).filter(
+      ([key]) =>
+        filterColumn.value === "qty" || (key !== "atMost" && key !== "atLeast"),
+    );
+    filterCondition.replaceChildren(
+      ...choices.map(([key, title]) => new Option(title, key)),
+    );
+    if (choices.some(([key]) => key === condition))
+      filterCondition.value = condition;
+    updateFilterValue();
+  }
+  filterColumn.onchange = () => updateFilterConditions();
+  filterCondition.onchange = updateFilterValue;
+
   function openEditor(action) {
     if (busy) return;
     mode = action;
     const sheet = current();
     const editingColumns = action === "columns";
-    get("sheet-editor-title").textContent = editingColumns
-      ? "Customize columns"
-      : action === "new"
-        ? "New spreadsheet"
-        : "Edit spreadsheet";
-    get("sheet-part-settings").hidden = editingColumns;
+    const editingFilter = action === "filter";
+    get("sheet-editor-title").textContent = {
+      columns: "Customize columns",
+      filter: "Filter spreadsheet",
+      new: "New spreadsheet",
+      edit: "Edit spreadsheet",
+    }[action];
+    get("sheet-part-settings").hidden = editingColumns || editingFilter;
     get("sheet-column-settings").hidden = !editingColumns;
+    get("sheet-filter-settings").hidden = !editingFilter;
     get("delete-sheet").hidden = action !== "edit";
-    saveButton.textContent = editingColumns
-      ? "Save columns"
-      : action === "new"
-        ? "Create sheet"
-        : "Save sheet";
-    name.disabled = editingColumns;
+    clearFilter.hidden = !editingFilter || !sheet.filter;
+    saveButton.textContent = {
+      columns: "Save columns",
+      filter: "Save filter",
+      new: "Create sheet",
+      edit: "Save sheet",
+    }[action];
+    name.disabled = editingColumns || editingFilter;
     showError("");
     if (editingColumns) setColumns(sheet.columns);
-    else {
+    else if (editingFilter) {
+      const custom = customFields();
+      const keys = new Set([
+        ...sheet.columns,
+        ...Object.keys(columns),
+        ...custom.keys(),
+      ]);
+      filterColumn.replaceChildren(
+        ...Array.from(keys, (key) => new Option(label(key, custom), key)),
+      );
+      filterColumn.value = sheet.filter?.key ?? "part";
+      filterValue.value = sheet.filter?.value ?? "";
+      updateFilterConditions(sheet.filter?.condition ?? "contains");
+    } else {
       name.value = action === "new" ? "" : sheet.name;
       filter.value = "";
       const available = new Set(getParts().map((part) => part.id));
@@ -543,9 +719,34 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
       );
       renderPicker();
     }
+    if (!editingFilter) {
+      filterValue.disabled = true;
+      filterValue.required = false;
+    }
     editor.showModal();
-    (editingColumns ? columnList.querySelector("input") : name).focus();
+    (editingColumns
+      ? columnList.querySelector("input")
+      : editingFilter
+        ? filterColumn
+        : name
+    ).focus();
   }
+
+  async function saveFilter(rule) {
+    page = 0;
+    rangeAnchor = undefined;
+    const next = { ...current() };
+    if (rule) next.filter = rule;
+    else delete next.filter;
+    if (
+      await persist(
+        sheets.map((sheet) => (sheet.id === active ? next : sheet)),
+        active,
+      )
+    )
+      filterButton.focus();
+  }
+  clearFilter.onclick = () => saveFilter();
 
   function fieldMessage(text) {
     fieldError.textContent = text;
@@ -641,6 +842,9 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
           customColumns: sheet.customColumns.filter(
             (column) => column !== editingColumn,
           ),
+          ...(sheet.filter?.key === editingColumn.id
+            ? { filter: undefined }
+            : {}),
         }),
         active,
         fieldEditor,
@@ -670,7 +874,13 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
       return false;
     }
     busy = true;
-    const buttons = [saveButton, get("delete-sheet"), saveField, deleteColumn];
+    const buttons = [
+      saveButton,
+      get("delete-sheet"),
+      saveField,
+      deleteColumn,
+      clearFilter,
+    ];
     buttons.forEach((button) => {
       button.disabled = true;
     });
@@ -680,11 +890,10 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
       const result = await store.saveSheets(next, revision);
       sheets = next;
       revision = result.revision;
-      if (active !== nextActive) selected.clear();
-      active = nextActive;
+      if (active !== nextActive) switchSheet(nextActive);
       dialog?.close();
       if (dialog === editor) renderTabs(true);
-      redraw();
+      render();
       return true;
     } catch (error) {
       show(error.message);
@@ -701,6 +910,25 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
   editor.querySelector("form").onsubmit = (event) => {
     event.preventDefault();
     const sheet = current();
+    if (mode === "filter") {
+      const rule = {
+        key: filterColumn.value,
+        condition: filterCondition.value,
+        value: filterValue.disabled ? "" : filterValue.value.trim(),
+      };
+      if (
+        !validFilter(
+          rule,
+          new Set([...Object.keys(columns), ...customFields().keys()]),
+        )
+      )
+        return showError(
+          rule.condition === "atMost" || rule.condition === "atLeast"
+            ? "Enter a whole number from 0 to 999,999,999."
+            : "Enter a filter value.",
+        );
+      return saveFilter(rule);
+    }
     if (mode === "columns") {
       const keys = columnOrder
         .filter((column) => column.shown)
@@ -747,6 +975,7 @@ export function spreadsheets(store, getParts, redraw, saveParts) {
   get("new-sheet").onclick = () => openEditor("new");
   get("edit-sheet").onclick = () => openEditor("edit");
   get("sheet-columns").onclick = () => openEditor("columns");
+  filterButton.onclick = () => openEditor("filter");
   renderTabs();
   return { render };
 }

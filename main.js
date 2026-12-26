@@ -81,7 +81,6 @@ accountTools(() => parts, save, store);
 let current = "A1",
   table = false,
   editing;
-const workbook = spreadsheets(store, () => parts, render, save);
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -91,21 +90,23 @@ const form = $("form"),
   dialog = $("dialog"),
   fields = form.elements,
   query = $("#query");
+const workbook = spreadsheets(
+  store,
+  () => parts,
+  () => query.value,
+  save,
+);
 fields.slot.innerHTML = slots.map((s) => "<option>" + s + "</option>").join("");
 
 let stopTray;
 function render(animate = false) {
   stopTray?.();
   const q = query.value.toLowerCase().trim();
-  const hits = q ? parts.filter((part) => partMatches(part, q)) : parts;
   const grouped = new Map();
   for (const p of parts) {
     if (!grouped.has(p.slot)) grouped.set(p.slot, []);
     grouped.get(p.slot).push(p);
   }
-  const inside = (s) => grouped.get(s) || [];
-  const matching = new Set(hits.map((p) => p.slot));
-  const matches = (s) => matching.has(s) || s.toLowerCase().includes(q);
 
   $("#stats").innerHTML =
     '<span><i data-lucide="cpu"></i>' +
@@ -120,37 +121,45 @@ function render(animate = false) {
   $("#grid").classList.toggle("active", !table);
   $("#sheet").classList.toggle("active", table);
   $("#workspace").hidden = table;
-  if (!table) rotate();
   $("#spreadsheets").hidden = !table;
-  if (!table) {
-    drawers.innerHTML = slots
-      .map((s) => {
-        const list = inside(s);
-        return (
-          '<button class="drawer ' +
-          (s === current ? "selected " : "") +
-          (q && !matches(s) ? "dim" : "") +
-          '" data-slot="' +
-          s +
-          '"><b>' +
-          s +
-          "</b>" +
-          (list.length
-            ? "<small>" +
-              esc(list[0].part) +
-              (list.length > 1 ? " +" + (list.length - 1) : "") +
-              "</small>"
-            : "") +
-          "</button>"
-        );
-      })
-      .join("");
-    reveal(
-      q
-        ? slots.find((s) => s.toLowerCase() === q) || slots.find(matches)
-        : current,
-    );
+  if (table) {
+    if (!dialog.open) preview(null, $("#sample"));
+    workbook.render();
+    icons();
+    return;
   }
+  rotate();
+  const inside = (s) => grouped.get(s) || [];
+  const hits = q ? parts.filter((part) => partMatches(part, q)) : parts;
+  const matching = new Set(hits.map((p) => p.slot));
+  const matches = (s) => matching.has(s) || s.toLowerCase().includes(q);
+  drawers.innerHTML = slots
+    .map((s) => {
+      const list = inside(s);
+      return (
+        '<button class="drawer ' +
+        (s === current ? "selected " : "") +
+        (q && !matches(s) ? "dim" : "") +
+        '" data-slot="' +
+        s +
+        '"><b>' +
+        s +
+        "</b>" +
+        (list.length
+          ? "<small>" +
+            esc(list[0].part) +
+            (list.length > 1 ? " +" + (list.length - 1) : "") +
+            "</small>"
+          : "") +
+        "</button>"
+      );
+    })
+    .join("");
+  reveal(
+    q
+      ? slots.find((s) => s.toLowerCase() === q) || slots.find(matches)
+      : current,
+  );
   const list = q ? hits : inside(current);
   const idx = slots.indexOf(current);
   const detail = q ? "Search results" : "Drawer " + current;
@@ -200,7 +209,7 @@ function render(animate = false) {
         current +
         "</button>"
       : "");
-  if (!table && !q && list.some((p) => p.model)) {
+  if (!q && list.some((p) => p.model)) {
     const panel = document.createElement("div");
     panel.className = "sample";
     panel.innerHTML =
@@ -220,7 +229,6 @@ function render(animate = false) {
     $("#next").onclick = () => select(slots[(idx + 1) % slots.length]);
     $("#local").onclick = () => edit();
   }
-  if (table) workbook.render(hits, !!q);
   icons();
 }
 function select(s) {
@@ -229,7 +237,7 @@ function select(s) {
   table = false;
   render(true);
 }
-query.oninput = render;
+query.oninput = () => (table ? workbook.render() : render());
 document.onkeydown = (e) => {
   if (
     e.key === "/" &&
