@@ -1,3 +1,10 @@
+import {
+  cabinetForParts,
+  defaultCabinet,
+  fitsCabinet,
+  rowLabel,
+  validCabinet,
+} from "./cabinet.js";
 import { openDrawer, lift } from "./motion.js";
 import "@fontsource-variable/inter";
 import "./style.css";
@@ -50,37 +57,18 @@ const icons = () =>
       FileBox,
     },
   });
-const rows = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-const columns = 5;
-const slots = rows.flatMap((row) =>
-  Array.from({ length: columns }, (_, i) => row + (i + 1)),
-);
 const drawers = $("#drawers");
-drawers.style.setProperty("--columns", columns);
 const jump = $("#jump");
-jump.innerHTML =
-  '<option value="" disabled>Jump to row</option>' +
-  rows
-    .map((row) => '<option value="' + row + '">Row ' + row + "</option>")
-    .join("");
-jump.onchange = () => select(jump.value + "1");
-function reveal(slot) {
-  const button = drawers.querySelector('[data-slot="' + slot + '"]');
-  if (!button) return;
-  const top = button.offsetTop;
-  if (
-    top < drawers.scrollTop ||
-    top + button.offsetHeight > drawers.scrollTop + drawers.clientHeight
-  )
-    drawers.scrollTop = top - 4;
-  jump.value = "";
-}
 const store = await connect();
 let parts = store.parts;
+let cabinet = cabinetForParts(store.cabinet ?? defaultCabinet, parts);
+let slots;
 accountTools(() => parts, save, store);
 let current = "A1",
   table = false,
-  editing;
+  drawerTable = false,
+  editing,
+  saving = false;
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -96,7 +84,59 @@ const workbook = spreadsheets(
   () => query.value,
   save,
 );
-fields.slot.innerHTML = slots.map((s) => "<option>" + s + "</option>").join("");
+function configureDrawers() {
+  const rows = Array.from({ length: cabinet.rows }, (_, index) =>
+    rowLabel(index + 1),
+  );
+  slots = rows.flatMap((row) =>
+    Array.from({ length: cabinet.columns }, (_, index) => row + (index + 1)),
+  );
+  if (!fitsCabinet(current, cabinet)) current = slots[0];
+  drawers.style.setProperty("--columns", cabinet.columns);
+  drawers.style.setProperty("--rows", cabinet.rows);
+  jump.replaceChildren(
+    new Option("Jump to row", ""),
+    ...rows.map((row) => new Option("Row " + row, row)),
+  );
+  jump.options[0].disabled = true;
+  fields.slot.replaceChildren(...slots.map((slot) => new Option(slot, slot)));
+}
+jump.onchange = () => select(jump.value + "1");
+configureDrawers();
+
+function renderDrawerTable(grouped) {
+  const q = query.value.trim().toLowerCase();
+  const matches = slots.filter(
+    (slot) =>
+      slot.toLowerCase().includes(q) ||
+      grouped.get(slot)?.some((part) => partMatches(part, q)),
+  );
+  $("#drawer-sheet-count").textContent =
+    (q ? matches.length + " of " : "") +
+    slots.length +
+    " drawers · " +
+    cabinet.columns +
+    " across × " +
+    cabinet.rows +
+    " down";
+  $("#drawer-sheet-rows").innerHTML =
+    matches
+      .map((slot) => {
+        const items = grouped.get(slot) ?? [];
+        return (
+          '<tr><td><button data-slot="' +
+          slot +
+          '">' +
+          slot +
+          "</button></td><td>" +
+          items.length +
+          "</td><td>" +
+          items.reduce((sum, part) => sum + part.qty, 0) +
+          "</td></tr>"
+        );
+      })
+      .join("") || '<tr><td colspan="3">No matching drawers.</td></tr>';
+}
 
 let stopTray;
 function render(animate = false) {
@@ -121,10 +161,12 @@ function render(animate = false) {
   $("#grid").classList.toggle("active", !table);
   $("#sheet").classList.toggle("active", table);
   $("#workspace").hidden = table;
-  $("#spreadsheets").hidden = !table;
+  $("#spreadsheets").hidden = !table || drawerTable;
+  $("#drawer-spreadsheet").hidden = !table || !drawerTable;
   if (table) {
     if (!dialog.open) preview(null, $("#sample"));
-    workbook.render();
+    if (drawerTable) renderDrawerTable(grouped);
+    else workbook.render();
     icons();
     return;
   }
@@ -139,7 +181,8 @@ function render(animate = false) {
       return (
         '<button class="drawer ' +
         (s === current ? "selected " : "") +
-        (q && !matches(s) ? "dim" : "") +
+        (q && !matches(s) ? "dim " : "") +
+        (list.length ? "occupied" : "") +
         '" data-slot="' +
         s +
         '"><b>' +
@@ -155,11 +198,7 @@ function render(animate = false) {
       );
     })
     .join("");
-  reveal(
-    q
-      ? slots.find((s) => s.toLowerCase() === q) || slots.find(matches)
-      : current,
-  );
+  jump.value = "";
   const list = q ? hits : inside(current);
   const idx = slots.indexOf(current);
   const detail = q ? "Search results" : "Drawer " + current;
@@ -235,9 +274,10 @@ function select(s) {
   current = s;
   query.value = "";
   table = false;
+  drawerTable = false;
   render(true);
 }
-query.oninput = () => (table ? workbook.render() : render());
+query.oninput = () => (table && !drawerTable ? workbook.render() : render());
 document.onkeydown = (e) => {
   if (
     e.key === "/" &&
@@ -256,17 +296,99 @@ $("#sheet").onclick = () => {
   table = true;
   render();
 };
-async function save(next) {
-  try {
-    await store.save(next);
-  } catch (err) {
-    alert("Could not save. " + err.message);
+$("#drawer-layout").onclick = () => {
+  drawerTable = true;
+  render();
+  $("#back-to-part-sheets").focus();
+};
+$("#back-to-part-sheets").onclick = () => {
+  drawerTable = false;
+  render();
+  $("#drawer-layout").focus();
+};
+async function save(
+  next,
+  size = cabinetForParts(cabinet, next),
+  reportError = alert,
+) {
+  if (saving) {
+    reportError("A change is still saving. Try again in a moment.");
     return false;
   }
+  saving = true;
+  try {
+    await store.save(next, size);
+  } catch (err) {
+    reportError("Could not save. " + err.message);
+    return false;
+  } finally {
+    saving = false;
+  }
   parts = next;
+  if (size.rows !== cabinet.rows || size.columns !== cabinet.columns) {
+    cabinet = size;
+    configureDrawers();
+  }
   render();
   return true;
 }
+
+const sizeDialog = $("#cabinet-size-dialog");
+const sizeRows = $("#cabinet-rows");
+const sizeColumns = $("#cabinet-columns");
+const sizeError = $("#cabinet-size-error");
+const sizeSave = $("#save-cabinet-size");
+const clearSizeError = (message = "") => {
+  sizeError.textContent = message;
+  sizeError.hidden = !message;
+};
+const readSize = () => ({
+  rows: sizeRows.valueAsNumber,
+  columns: sizeColumns.valueAsNumber,
+});
+function updateCapacity() {
+  const size = readSize();
+  $("#cabinet-capacity").textContent = validCabinet(size)
+    ? (size.rows * size.columns).toLocaleString() + " drawers"
+    : "";
+}
+sizeDialog.oninput = updateCapacity;
+$("#resize-cabinet").onclick = () => {
+  sizeRows.value = cabinet.rows;
+  sizeColumns.value = cabinet.columns;
+  clearSizeError();
+  updateCapacity();
+  sizeDialog.showModal();
+  sizeColumns.focus();
+};
+$("#close-cabinet-size").onclick = () => {
+  if (!sizeSave.disabled) sizeDialog.close();
+};
+sizeDialog.oncancel = (event) => {
+  if (sizeSave.disabled) event.preventDefault();
+};
+sizeDialog.querySelector("form").onsubmit = async (event) => {
+  event.preventDefault();
+  if (sizeSave.disabled) return;
+  const size = readSize();
+  if (!validCabinet(size)) return;
+  const outside = parts.find((part) => !fitsCabinet(part.slot, size));
+  if (outside) {
+    clearSizeError(
+      "Move the parts in drawer " +
+        outside.slot +
+        " before shrinking the cabinet.",
+    );
+    return;
+  }
+  sizeSave.disabled = true;
+  clearSizeError();
+  try {
+    if (await save(parts, size, clearSizeError)) sizeDialog.close();
+  } finally {
+    sizeSave.disabled = false;
+  }
+};
 document.onclick = async (e) => {
   if (e.target.closest("[data-sheet-control]")) return;
   const row = e.target.closest("[data-id]"),
@@ -284,7 +406,11 @@ document.onclick = async (e) => {
           : x,
       ),
     );
-  else if (p) edit(p);
+  else if (
+    p &&
+    (!row.closest("#sheet-table") || e.target.closest(".sheet-part-name"))
+  )
+    edit(p);
 };
 let dispose,
   version = 0;
@@ -371,27 +497,30 @@ form.onsubmit = async (e) => {
 };
 const scene = $("#scene"),
   rack = $("#rack");
-let x = -10,
-  y = -16,
+let x = 0,
+  y = 0,
   z = 1,
   drag;
 function rotate() {
-  const scale =
-    Math.min((scene.clientWidth - 36) / 680, (scene.clientHeight - 120) / 530) *
-    z;
+  if (!scene.clientWidth || !scene.clientHeight) return;
+  const width = Math.max(1, scene.clientWidth - 36);
+  const height = Math.max(1, scene.clientHeight - 120);
+  rack.style.width = width + "px";
+  rack.style.height = height + "px";
+  const cellWidth = (width - 24) / cabinet.columns;
+  const cellHeight = (height - 24) / cabinet.rows;
+  drawers.classList.toggle("compact", cellHeight < 46 || cellWidth < 55);
+  drawers.style.setProperty(
+    "--drawer-label",
+    Math.max(6, Math.min(14, cellHeight * 0.66, cellWidth * 0.27)) + "px",
+  );
   rack.style.transform =
-    "scale(" +
-    scale +
-    ") rotateX(" +
-    x +
-    "deg) rotateY(" +
-    y +
-    "deg) translateZ(85px)";
+    "scale(" + z + ") rotateX(" + x + "deg) rotateY(" + y + "deg)";
   $("output").textContent = Math.round(z * 100) + "%";
 }
 new ResizeObserver(rotate).observe(scene);
 scene.onpointerdown = (e) => {
-  if (e.target === drawers) return;
+  if (drawers.contains(e.target)) return;
   drag = [e.clientX, e.clientY, x, y];
 };
 scene.onpointermove = (e) => {
@@ -405,10 +534,10 @@ scene.onpointermove = (e) => {
     rotate();
   }
 };
-scene.onpointerup = () => (drag = null);
+scene.onpointerup = scene.onpointercancel = () => (drag = null);
 $("#reset").onclick = () => {
-  x = -10;
-  y = -16;
+  x = 0;
+  y = 0;
   z = 1;
   rotate();
 };

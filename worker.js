@@ -1,3 +1,4 @@
+import { fitsCabinet, validCabinet } from "./cabinet.js";
 import { emailSchema, requestMail, confirmMail } from "./email.js";
 import { schema, factors } from "./factors.js";
 import { sheetLimit, validSheets } from "./spreadsheet-data.js";
@@ -77,6 +78,7 @@ export class Gridline extends DurableObject {
  CREATE TABLE IF NOT EXISTS sessions(hash BLOB PRIMARY KEY, owner TEXT, expires INTEGER);
  CREATE TABLE IF NOT EXISTS challenges(id TEXT PRIMARY KEY, challenge TEXT, action TEXT, name TEXT, owner TEXT, expires INTEGER);
  CREATE TABLE IF NOT EXISTS chunks(owner TEXT, pos INTEGER, body TEXT, PRIMARY KEY(owner,pos));
+ CREATE TABLE IF NOT EXISTS cabinets(owner TEXT PRIMARY KEY, rows INTEGER NOT NULL, columns INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS workbooks(owner TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);`);
   }
   async fetch(req) {
@@ -332,6 +334,7 @@ export class Gridline extends DurableObject {
         mailEnabled: !!this.env.RESEND_API_KEY,
         twoFactor: second.enabled(user.id),
         parts: content ? JSON.parse(content) : [],
+        cabinet: sql("SELECT rows, columns FROM cabinets WHERE owner=?", user.id)[0],
         workbook: workbook && {
           revision: workbook.revision,
           sheets: JSON.parse(workbook.body),
@@ -342,6 +345,9 @@ export class Gridline extends DurableObject {
       if (data.id !== user.id || data.revision !== user.revision)
         return error("Account or stock changed. Reload before saving.", 409);
       if (!Array.isArray(data.parts)) return error("Expected inventory");
+      const size = data.cabinet ?? sql("SELECT rows, columns FROM cabinets WHERE owner=?", user.id)[0];
+      if (size && (!validCabinet(size) || !data.parts.every((part) => fitsCabinet(part?.slot, size))))
+        return error("Cabinet size must include every occupied drawer.");
       const body = JSON.stringify(data.parts);
       this.ctx.storage.transactionSync(() => {
         sql("DELETE FROM chunks WHERE owner=?", user.id);
@@ -358,6 +364,10 @@ export class Gridline extends DurableObject {
           );
           start = end;
         }
+        if (data.cabinet) sql(
+          "INSERT INTO cabinets VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET rows=excluded.rows, columns=excluded.columns",
+          user.id, size.rows, size.columns,
+        );
         sql("UPDATE users SET revision=revision+1 WHERE id=?", user.id);
       });
       return reply({ revision: user.revision + 1 });

@@ -221,10 +221,13 @@
           <h1>Component inventory</h1>
           <div id="stats"></div>
         </div>
-        <nav>
-          <button id="grid"><i data-lucide="box"></i>Cabinet</button
-          ><button id="sheet"><i data-lucide="table-2"></i>Spreadsheet</button>
-        </nav>
+        <div class="inventory-controls">
+          <button id="resize-cabinet" class="outline" type="button">Cabinet size</button>
+          <nav>
+            <button id="grid"><i data-lucide="box"></i>Cabinet</button
+            ><button id="sheet"><i data-lucide="table-2"></i>Spreadsheet</button>
+          </nav>
+        </div>
       </section>
       <div id="workspace">
         <div id="stage">
@@ -248,7 +251,7 @@
           </div>
           <footer>
             <span
-              ><i data-lucide="move-3d"></i>Scroll rows · Drag to rotate</span
+              ><i data-lucide="move-3d"></i>Drag the background to rotate</span
             >
             <div class="tools">
               <button id="minus" title="Zoom out">−</button><output></output
@@ -271,6 +274,7 @@
             <button id="edit-sheet" type="button"><i data-lucide="pencil"></i>Edit sheet</button>
             <button id="sheet-columns" type="button"><i data-lucide="columns-3"></i>Columns</button>
             <button id="sheet-filter" type="button">Filter</button>
+            <button id="drawer-layout" type="button">Drawers</button>
             <button id="export-sheet" class="primary" type="button"><i data-lucide="download"></i>Export CSV</button>
           </div>
         </div>
@@ -278,8 +282,8 @@
           <span id="sheet-selection-count" role="status"></span>
           <div class="sheet-actions">
             <button id="select-all-sheet-results" type="button" hidden>Select all matches</button>
-            <button id="copy-sheet-rows" type="button">Copy rows</button>
-            <button id="delete-sheet-rows" type="button">Delete rows</button>
+            <button id="copy-sheet-rows" type="button" aria-keyshortcuts="Control+C Meta+C" title="Ctrl+C or ⌘C">Copy rows</button>
+            <button id="delete-sheet-rows" type="button" aria-keyshortcuts="Backspace Delete" title="Backspace or Delete">Delete rows</button>
             <button id="clear-sheet-selection" type="button">Clear selection</button>
           </div>
         </div>
@@ -295,6 +299,18 @@
             <button id="next-sheet-page" type="button">Next</button>
           </div>
         </div>
+      </div>
+      <div id="drawer-spreadsheet" hidden>
+        <div class="sheet-toolbar">
+          <span id="drawer-sheet-count" role="status"></span>
+          <button id="back-to-part-sheets" class="outline" type="button">Part sheets</button>
+        </div>
+        <article aria-label="Cabinet drawers">
+          <table>
+            <thead><tr><th scope="col">Drawer</th><th scope="col">Parts</th><th scope="col">Units</th></tr></thead>
+            <tbody id="drawer-sheet-rows"></tbody>
+          </table>
+        </article>
       </div>
     </main>
     <dialog>
@@ -340,6 +356,21 @@
           <button type="button" id="del">Delete</button
           ><button class="primary">Save part</button>
         </section>
+      </form>
+    </dialog>
+    <dialog id="cabinet-size-dialog" aria-labelledby="cabinet-size-title">
+      <form>
+        <div class="sheet-dialog-heading">
+          <h2 id="cabinet-size-title">Cabinet size</h2>
+          <button id="close-cabinet-size" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="pair">
+          <label>Columns across<input id="cabinet-columns" type="number" min="1" max="30" required /></label>
+          <label>Rows down<input id="cabinet-rows" type="number" min="1" max="52" required /></label>
+        </div>
+        <div id="cabinet-capacity" class="sub" role="status"></div>
+        <p id="cabinet-size-error" role="alert" hidden></p>
+        <div class="sheet-dialog-footer"><button id="save-cabinet-size" class="primary">Save size</button></div>
       </form>
     </dialog>
     <dialog id="sheet-editor" aria-labelledby="sheet-editor-title">

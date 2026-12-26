@@ -1,12 +1,13 @@
 import catalog from "./catalog.json";
-import { getMany, set, setMany, update } from "idb-keyval";
+import { getMany, setMany, update } from "idb-keyval";
 export async function local() {
   // Install the catalog once. Keep existing quantities, assignments and attachments.
   const marker = "components-final-v1";
-  const [existing = [], installed, workbook] = await getMany([
+  const [existing = [], installed, workbook, cabinet] = await getMany([
     "inventory",
     marker,
     "workbook",
+    "cabinet",
   ]);
   let parts = existing;
   if (!installed) {
@@ -28,7 +29,12 @@ export async function local() {
   return {
     parts,
     workbook,
-    save: (next) => set("inventory", next),
+    cabinet,
+    save: (next, size) =>
+      setMany([
+        ["inventory", next],
+        ["cabinet", size],
+      ]),
     async saveSheets(sheets, revision) {
       await update("workbook", (current) => {
         if ((current?.revision ?? 0) !== revision)

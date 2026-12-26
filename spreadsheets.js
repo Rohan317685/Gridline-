@@ -270,7 +270,7 @@ export function spreadsheets(store, getParts, getQuery, saveParts) {
     filterButton.textContent = sheet.filter ? "Filter · 1 active" : "Filter";
     table.innerHTML =
       '<table><thead><tr><th class="sheet-select" scope="col">' +
-      '<input type="checkbox" data-sheet-control id="select-visible-sheet-rows" aria-label="Select all visible rows"></th>' +
+      '<button type="button" id="select-visible-sheet-rows" aria-label="Select all rows on this page" title="Select page">#</button></th>' +
       sheet.columns
         .map((key) => {
           const order = direction === 1 ? "ascending" : "descending";
@@ -299,12 +299,14 @@ export function spreadsheets(store, getParts, getQuery, saveParts) {
       "</tr></thead><tbody>" +
       pageRows
         .map(
-          (part) =>
+          (part, index) =>
             '<tr data-id="' +
             escape(part.id) +
-            '"><td class="sheet-select"><input type="checkbox" data-sheet-control data-select-row aria-label="' +
+            '"><td class="sheet-select"><button type="button" data-sheet-control data-select-row aria-pressed="false" title="Drag to select rows" aria-label="' +
             escape("Select row for " + part.part) +
-            '"></td>' +
+            '">' +
+            (offset + index + 1) +
+            "</button></td>" +
             sheet.columns
               .map((key) => "<td>" + tableCell(part, key, custom) + "</td>")
               .join("") +
@@ -324,20 +326,28 @@ export function spreadsheets(store, getParts, getQuery, saveParts) {
     updateRows();
   }
 
-  function updateRows() {
-    for (const checkbox of table.querySelectorAll("[data-select-row]")) {
-      const row = checkbox.closest("tr");
-      checkbox.disabled = busy;
-      checkbox.checked = selected.has(row.dataset.id);
-      row.classList.toggle("sheet-row-selected", checkbox.checked);
+  function paintRows() {
+    for (const handle of table.querySelectorAll("[data-select-row]")) {
+      const row = handle.closest("tr");
+      const marked = selected.has(row.dataset.id);
+      handle.disabled = busy;
+      handle.setAttribute("aria-pressed", marked);
+      row.classList.toggle("sheet-row-selected", marked);
     }
+  }
+
+  function updateRows() {
+    paintRows();
     const all = get("select-visible-sheet-rows");
     const onPage = pageRows.filter((part) => selected.has(part.id)).length;
+    const pageSelected = onPage > 0 && onPage === pageRows.length;
     all.disabled = !pageRows.length || busy;
-    all.checked = onPage > 0 && onPage === pageRows.length;
-    all.indeterminate = onPage > 0 && onPage < pageRows.length;
+    all.setAttribute(
+      "aria-pressed",
+      pageSelected ? "true" : onPage ? "mixed" : "false",
+    );
     selectMatches.hidden =
-      !all.checked ||
+      !pageSelected ||
       results.length <= selected.size ||
       results.length <= pageRows.length;
     selectMatches.disabled = busy;
@@ -349,35 +359,95 @@ export function spreadsheets(store, getParts, getQuery, saveParts) {
     get("clear-sheet-selection").disabled = busy;
   }
 
-  table.addEventListener("change", ({ target }) => {
-    if (target.id === "select-visible-sheet-rows") {
-      rangeAnchor = undefined;
-      for (const part of pageRows) {
-        if (target.checked) selected.add(part.id);
-        else selected.delete(part.id);
-      }
-    } else if (target.matches("[data-select-row]")) {
-      const id = target.closest("tr").dataset.id;
-      if (target.checked) selected.add(id);
-      else selected.delete(id);
-    } else return;
+  function selectRange(start, end) {
+    const first = results.findIndex((part) => part.id === start);
+    const last = results.findIndex((part) => part.id === end);
+    if (first < 0 || last < 0) return;
+    for (const part of results.slice(
+      Math.min(first, last),
+      Math.max(first, last) + 1,
+    ))
+      selected.add(part.id);
+  }
+
+  let gesture;
+  table.onpointerdown = (event) => {
+    const handle = event.target.closest("[data-select-row]");
+    if (
+      busy ||
+      event.button !== 0 ||
+      (event.pointerType === "touch" && !handle) ||
+      (event.target.closest("button, input, a, textarea, select") && !handle)
+    )
+      return;
+    const row = event.target.closest("tbody tr[data-id]");
+    if (!row) return;
+    event.preventDefault();
+    const id = row.dataset.id;
+    const additive = event.ctrlKey || event.metaKey;
+    const from =
+      event.shiftKey && results.some((part) => part.id === rangeAnchor)
+        ? rangeAnchor
+        : id;
+    if (!event.shiftKey) rangeAnchor = id;
+    const base = additive ? new Set(selected) : new Set();
+    gesture = {
+      pointer: event.pointerId,
+      from,
+      last: id,
+      base,
+      toggle: additive && selected.has(id) && from === id,
+    };
+    table.setPointerCapture(event.pointerId);
+    row.querySelector("[data-select-row]").focus({ preventScroll: true });
+    selected.clear();
+    for (const key of base) selected.add(key);
+    if (gesture.toggle) selected.delete(id);
+    else selectRange(from, id);
+    paintRows();
+  };
+  table.onpointermove = (event) => {
+    if (gesture?.pointer !== event.pointerId) return;
+    const row = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest("tbody tr[data-id]");
+    if (!row || !table.contains(row) || row.dataset.id === gesture.last) return;
+    gesture.last = row.dataset.id;
+    selected.clear();
+    for (const id of gesture.base) selected.add(id);
+    selectRange(gesture.from, gesture.last);
+    paintRows();
+  };
+  table.onlostpointercapture = () => {
+    if (!gesture) return;
+    gesture = undefined;
     message("");
     updateRows();
-  });
+  };
 
   table.addEventListener("click", (event) => {
-    if (event.target.matches("[data-select-row]")) {
-      const id = event.target.closest("tr").dataset.id;
-      const start = results.findIndex((part) => part.id === rangeAnchor);
-      if (event.shiftKey && start >= 0) {
-        const end = results.findIndex((part) => part.id === id);
-        for (const part of results.slice(
-          Math.min(start, end),
-          Math.max(start, end) + 1,
-        ))
-          selected.add(part.id);
-        event.target.checked = true;
-      } else rangeAnchor = id;
+    const handle = event.target.closest("[data-select-row]");
+    if (handle && !event.detail && !busy) {
+      const id = handle.closest("tr").dataset.id;
+      if (event.shiftKey && rangeAnchor) selectRange(rangeAnchor, id);
+      else {
+        rangeAnchor = id;
+        if (selected.has(id)) selected.delete(id);
+        else selected.add(id);
+      }
+      message("");
+      updateRows();
+      return;
+    }
+    if (event.target.closest("#select-visible-sheet-rows")) {
+      const remove = pageRows.every((part) => selected.has(part.id));
+      for (const part of pageRows) {
+        if (remove) selected.delete(part.id);
+        else selected.add(part.id);
+      }
+      rangeAnchor = undefined;
+      message("");
+      updateRows();
       return;
     }
     const button = event.target.closest("button");
@@ -439,6 +509,25 @@ export function spreadsheets(store, getParts, getQuery, saveParts) {
     updateRows();
     get("select-visible-sheet-rows").focus();
   };
+  get("spreadsheets").addEventListener("keydown", (event) => {
+    if (
+      busy ||
+      event.repeat ||
+      !selected.size ||
+      document.querySelector("dialog[open]") ||
+      event.target.closest("input, textarea, select, [contenteditable]")
+    )
+      return;
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && key === "c") {
+      if (String(window.getSelection())) return;
+      event.preventDefault();
+      bulkCopy.click();
+    } else if (key === "backspace" || key === "delete") {
+      event.preventDefault();
+      bulkDelete.click();
+    }
+  });
   bulkCopy.onclick = async () => {
     const parts = results.filter((part) => selected.has(part.id));
     try {

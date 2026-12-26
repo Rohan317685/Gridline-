@@ -1,5 +1,4 @@
-// The scrolling grid clips its children. Mount the moving tray on the cabinet
-// itself so its front and translucent walls can extend past the frame.
+// Mount the moving tray on the cabinet so its walls can extend past the drawer face.
 export function openDrawer(rack, drawers, button) {
   const tray = document.createElement("div");
   tray.className = "pull";
@@ -10,7 +9,7 @@ export function openDrawer(rack, drawers, button) {
   const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = button;
   Object.assign(tray.style, {
     left: drawers.offsetLeft + offsetLeft + "px",
-    top: drawers.offsetTop + offsetTop - drawers.scrollTop + "px",
+    top: drawers.offsetTop + offsetTop + "px",
     width: offsetWidth + "px",
     height: offsetHeight + "px",
   });
@@ -22,13 +21,7 @@ export function openDrawer(rack, drawers, button) {
   const stop = () => {
     tray.remove();
     button.classList.remove("vacant");
-    drawers.removeEventListener("scroll", onScroll);
   };
-  const initialScroll = drawers.scrollTop;
-  const onScroll = () => {
-    if (drawers.scrollTop !== initialScroll) stop();
-  };
-  drawers.addEventListener("scroll", onScroll);
   tray.addEventListener("animationend", stop);
   return stop;
 }

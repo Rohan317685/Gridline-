@@ -1,3 +1,5 @@
+import { drawerPosition } from "./cabinet.js";
+
 const el = (id) => document.getElementById(id);
 async function api(path, body = {}) {
   const response = await fetch("/api/" + path, {
@@ -227,8 +229,7 @@ function decode(parts) {
       typeof p.id !== "string" ||
       !/^[-a-zA-Z0-9_]+$/.test(p.id) ||
       seen.has(p.id) ||
-      typeof p.slot !== "string" ||
-      !/^[A-Z][1-5]$/.test(p.slot) ||
+      !drawerPosition(p.slot) ||
       !Number.isSafeInteger(p.qty) ||
       p.qty < 0 ||
       p.qty > 999999999 ||
@@ -267,6 +268,7 @@ export async function connect() {
         guest,
         mailEnabled,
         workbook,
+        cabinet,
       } = await api("load");
       if (guest) {
         login("", mailEnabled);
@@ -279,16 +281,18 @@ export async function connect() {
         twoFactor,
         email,
         workbook,
+        cabinet,
         parts: decode(parts),
         saveSheets(sheets, revision) {
           return api("sheets", { id, sheets, revision });
         },
-        async save(next) {
+        async save(next, cabinet) {
           const before = current;
           const result = await api("save", {
             id,
             revision: before,
             parts: await encode(next),
+            cabinet,
           });
           current = result.revision;
         },
