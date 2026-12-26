@@ -1,5 +1,6 @@
 import { emailSchema, requestMail, confirmMail } from "./email.js";
 import { schema, factors } from "./factors.js";
+import { sheetLimit, validSheets } from "./spreadsheet-data.js";
 import { DurableObject } from "cloudflare:workers";
 import {
   generateRegistrationOptions,
@@ -51,10 +52,11 @@ export default {
     )
       return error("Try again in a minute.", 429);
     const length = Number(req.headers.get("content-length"));
-    if (
-      !length ||
-      length > (pathname === "/api/save" ? 8 * 1024 * 1024 : 65536)
-    )
+    if (pathname === "/api/sheets") {
+      // Allow room for the account ID and revision around the workbook.
+      if (!length || length > sheetLimit + 1024)
+        return error("Invalid spreadsheet request size.", 413);
+    } else if (!length || length > (pathname === "/api/save" ? 8 * 1024 * 1024 : 65536))
       return error(
         "Inventory exceeds 8 MiB including encoded attachments.",
         413,
@@ -74,7 +76,8 @@ export class Gridline extends DurableObject {
  CREATE TABLE IF NOT EXISTS keys(id TEXT PRIMARY KEY, owner TEXT, pub BLOB, counter INTEGER);
  CREATE TABLE IF NOT EXISTS sessions(hash BLOB PRIMARY KEY, owner TEXT, expires INTEGER);
  CREATE TABLE IF NOT EXISTS challenges(id TEXT PRIMARY KEY, challenge TEXT, action TEXT, name TEXT, owner TEXT, expires INTEGER);
- CREATE TABLE IF NOT EXISTS chunks(owner TEXT, pos INTEGER, body TEXT, PRIMARY KEY(owner,pos));`);
+ CREATE TABLE IF NOT EXISTS chunks(owner TEXT, pos INTEGER, body TEXT, PRIMARY KEY(owner,pos));
+ CREATE TABLE IF NOT EXISTS workbooks(owner TEXT PRIMARY KEY, revision INTEGER NOT NULL, body TEXT NOT NULL);`);
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -293,7 +296,29 @@ export class Gridline extends DurableObject {
     if (!user && path === "/api/load")
       return reply({ guest: true, mailEnabled: !!this.env.RESEND_API_KEY });
     if (!user) return error("Sign in again to continue.", 401);
+    if (path === "/api/sheets") {
+      if (data.id !== user.id)
+        return error("Account changed. Reload before saving.", 409);
+      if (!validSheets(data.sheets)) return error("Invalid spreadsheet settings.");
+      const body = JSON.stringify(data.sheets);
+      if (new TextEncoder().encode(body).length > sheetLimit)
+        return error("Spreadsheet settings exceed 512 KiB.", 413);
+      return this.ctx.storage.transactionSync(() => {
+        const revision =
+          sql("SELECT revision FROM workbooks WHERE owner=?", user.id)[0]?.revision ?? 0;
+        if (data.revision !== revision)
+          return error("Spreadsheets changed. Reload before saving.", 409);
+        sql(
+          "INSERT INTO workbooks VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET revision=excluded.revision, body=excluded.body",
+          user.id,
+          revision + 1,
+          body,
+        );
+        return reply({ revision: revision + 1 });
+      });
+    }
     if (path === "/api/load") {
+      const [workbook] = sql("SELECT revision, body FROM workbooks WHERE owner=?", user.id);
       const content = sql(
         "SELECT body FROM chunks WHERE owner=? ORDER BY pos",
         user.id,
@@ -307,6 +332,10 @@ export class Gridline extends DurableObject {
         mailEnabled: !!this.env.RESEND_API_KEY,
         twoFactor: second.enabled(user.id),
         parts: content ? JSON.parse(content) : [],
+        workbook: workbook && {
+          revision: workbook.revision,
+          sheets: JSON.parse(workbook.body),
+        },
       });
     }
     if (path === "/api/save") {

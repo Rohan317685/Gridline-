@@ -266,6 +266,7 @@ export async function connect() {
         email,
         guest,
         mailEnabled,
+        workbook,
       } = await api("load");
       if (guest) {
         login("", mailEnabled);
@@ -277,7 +278,11 @@ export async function connect() {
         mailEnabled,
         twoFactor,
         email,
+        workbook,
         parts: decode(parts),
+        saveSheets(sheets, revision) {
+          return api("sheets", { id, sheets, revision });
+        },
         async save(next) {
           const before = current;
           const result = await api("save", {

@@ -258,7 +258,23 @@
         </div>
         <aside></aside>
       </div>
-      <article hidden></article>
+      <div id="spreadsheets" hidden>
+        <div class="sheet-bar">
+          <div id="sheet-tabs" role="group" aria-label="Spreadsheets"></div>
+          <button id="new-sheet" type="button">
+            <i data-lucide="plus"></i>New sheet
+          </button>
+        </div>
+        <div class="sheet-toolbar">
+          <div id="sheet-count" role="status"></div>
+          <div class="sheet-actions">
+            <button id="edit-sheet" type="button"><i data-lucide="pencil"></i>Edit sheet</button>
+            <button id="sheet-columns" type="button"><i data-lucide="columns-3"></i>Columns</button>
+            <button id="export-sheet" class="primary" type="button"><i data-lucide="download"></i>Export CSV</button>
+          </div>
+        </div>
+        <article id="sheet-table" aria-label="Spreadsheet data"></article>
+      </div>
     </main>
     <dialog>
       <form>
@@ -303,6 +319,32 @@
           <button type="button" id="del">Delete</button
           ><button class="primary">Save part</button>
         </section>
+      </form>
+    </dialog>
+    <dialog id="sheet-editor" aria-labelledby="sheet-editor-title">
+      <form>
+        <div class="sheet-dialog-heading">
+          <h2 id="sheet-editor-title"></h2>
+          <button id="close-sheet-editor" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="sheet-part-settings">
+          <label>Sheet name<input id="sheet-name" maxlength="60" required /></label>
+          <label>Find parts<input id="sheet-part-filter" type="search" placeholder="Name, drawer or LCSC #" /></label>
+          <div class="sheet-picker-heading">
+            <label><input id="sheet-select-matching" type="checkbox" /> Select matching parts</label>
+            <span id="sheet-selected-count" role="status"></span>
+          </div>
+          <div id="sheet-part-list" role="group" aria-label="Inventory parts"></div>
+        </div>
+        <div id="sheet-column-settings" hidden>
+          <div id="sheet-column-list" role="group" aria-label="Spreadsheet columns"></div>
+          <button id="reset-sheet-columns" type="button">Restore defaults</button>
+        </div>
+        <p id="sheet-error" role="alert" hidden></p>
+        <div class="sheet-dialog-footer">
+          <button id="delete-sheet" type="button">Delete sheet</button>
+          <button id="save-sheet" class="primary">Save sheet</button>
+        </div>
       </form>
     </dialog>
     <dialog id="access" class="entry" aria-labelledby="authTitle">

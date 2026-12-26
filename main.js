@@ -3,10 +3,14 @@ import "@fontsource-variable/inter";
 import "./style.css";
 import "./landing.css";
 import { connect, accountTools } from "./accounts.js";
+import { partMatches, spreadsheets } from "./spreadsheets.js";
 
 import {
   createIcons,
   Plus,
+  Columns3,
+  Download,
+  Pencil,
   Minus,
   Box,
   Table2,
@@ -27,6 +31,9 @@ const icons = () =>
   createIcons({
     icons: {
       Plus,
+      Columns3,
+      Download,
+      Pencil,
       Minus,
       Box,
       Table2,
@@ -73,9 +80,8 @@ let parts = store.parts;
 accountTools(() => parts, save, store);
 let current = "A1",
   table = false,
-  editing,
-  sort = "slot",
-  dir = 1;
+  editing;
+const workbook = spreadsheets(store, () => parts, render);
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -91,16 +97,7 @@ let stopTray;
 function render(animate = false) {
   stopTray?.();
   const q = query.value.toLowerCase().trim();
-  const hits = parts.filter((p) =>
-    q
-      .split(/\s+/)
-      .every((word) =>
-        [p.part, p.slot, p.lcsc, p.pkg, p.notes]
-          .join(" ")
-          .toLowerCase()
-          .includes(word),
-      ),
-  );
+  const hits = q ? parts.filter((part) => partMatches(part, q)) : parts;
   const grouped = new Map();
   for (const p of parts) {
     if (!grouped.has(p.slot)) grouped.set(p.slot, []);
@@ -124,7 +121,7 @@ function render(animate = false) {
   $("#sheet").classList.toggle("active", table);
   $("#workspace").hidden = table;
   if (!table) rotate();
-  $("article").hidden = !table;
+  $("#spreadsheets").hidden = !table;
   if (!table) {
     drawers.innerHTML = slots
       .map((s) => {
@@ -223,71 +220,7 @@ function render(animate = false) {
     $("#next").onclick = () => select(slots[(idx + 1) % slots.length]);
     $("#local").onclick = () => edit();
   }
-  if (table) {
-    const cols = {
-      slot: "Drawer",
-      part: "Part name",
-      pkg: "Package",
-      qty: "Quantity",
-      notes: "Notes",
-    };
-    hits.sort(
-      (a, b) =>
-        dir *
-        String(a[sort]).localeCompare(String(b[sort]), undefined, {
-          numeric: true,
-        }),
-    );
-    $("article").innerHTML =
-      "<table><thead><tr>" +
-      Object.entries(cols)
-        .map(
-          ([k, v]) =>
-            '<th><button data-sort="' +
-            k +
-            '">' +
-            v +
-            (sort === k ? (dir === 1 ? " ↑" : " ↓") : "") +
-            "</button></th>",
-        )
-        .join("") +
-      "</tr></thead><tbody>" +
-      hits
-        .map(
-          (p) =>
-            '<tr data-id="' +
-            p.id +
-            '">' +
-            Object.keys(cols)
-              .map(
-                (k) =>
-                  "<td>" +
-                  (k === "qty"
-                    ? '<button data-step="-1">−</button> ' +
-                      p.qty +
-                      ' <button data-step="1">+</button>'
-                    : k === "slot"
-                      ? '<button data-slot="' +
-                        p.slot +
-                        '">' +
-                        p.slot +
-                        "</button>"
-                      : esc(p[k])) +
-                  "</td>",
-              )
-              .join("") +
-            "</tr>",
-        )
-        .join("") +
-      "</tbody></table>" +
-      (!hits.length
-        ? '<div class="empty">' +
-          (q
-            ? "No matching parts"
-            : "Your spreadsheet is empty. Add a part to get started.") +
-          "</div>"
-        : "");
-  }
+  if (table) workbook.render(hits, !!q);
   icons();
 }
 function select(s) {
@@ -331,11 +264,7 @@ document.onclick = async (e) => {
     p = parts.find((x) => x.id === row?.dataset.id);
   const d = e.target.closest("button")?.dataset || {};
   if (d.slot) select(d.slot);
-  else if (d.sort) {
-    dir = sort === d.sort ? -dir : 1;
-    sort = d.sort;
-    render();
-  } else if (d.step)
+  else if (d.step)
     await save(
       parts.map((x) =>
         x === p

@@ -828,3 +828,237 @@ td:last-child {
 #access button:disabled:after {
   content: "…";
 }
+
+#spreadsheets {
+  margin-top: 26px;
+  --sheet-accent: #f5541c;
+  --sheet-line: #e3e5e8;
+}
+.sheet-bar,
+.sheet-toolbar,
+.sheet-actions,
+#sheet-tabs,
+.sheet-dialog-heading,
+.sheet-dialog-footer,
+.sheet-picker-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-bar {
+  justify-content: space-between;
+  padding: 9px;
+  border-radius: 15px 15px 0 0;
+  background: #20242b;
+  color: #f6f7f8;
+}
+#sheet-tabs {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 3px;
+  scrollbar-color: #626874 transparent;
+}
+#sheet-tabs button {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 215px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 9px 14px;
+  color: #d6d9df;
+}
+.sheet-bar button:hover {
+  background: #393f49;
+}
+#sheet-tabs button[aria-pressed="true"] {
+  background: #fff3eb;
+  color: #81320f;
+  box-shadow: inset 0 -2px var(--sheet-accent);
+}
+#new-sheet {
+  flex: none;
+  border: 1px solid #585e69;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+.sheet-toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 15px;
+  border: 1px solid var(--sheet-line);
+  border-top: 0;
+  background: white;
+}
+#sheet-count {
+  font-variant-numeric: tabular-nums;
+  color: #5c6470;
+  font-weight: 550;
+}
+.sheet-actions {
+  flex-wrap: wrap;
+}
+.sheet-actions button {
+  padding: 8px 11px;
+  border: 1px solid var(--sheet-line);
+}
+.sheet-actions .primary {
+  border-color: transparent;
+}
+#sheet-table {
+  margin: 0;
+  border-top: 0;
+  border-radius: 0 0 15px 15px;
+}
+#sheet-table th {
+  background: #f5f6f8;
+}
+#sheet-table th[aria-sort] {
+  color: #9a3713;
+}
+#sheet-table tbody tr:nth-child(even) {
+  background: #fafbfc;
+}
+#sheet-table tbody tr:hover,
+#sheet-table tbody tr:focus-within {
+  background: #fff4ec;
+}
+#sheet-table .sheet-part-name {
+  border: 0;
+  padding: 6px 0;
+  text-align: left;
+}
+#sheet-table .sheet-part-name:hover {
+  text-decoration: underline;
+  background: none;
+}
+.sheet-drawer {
+  font-variant-numeric: tabular-nums;
+  background: white;
+}
+.sheet-qty {
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-qty button {
+  width: 30px;
+  padding: 6px 0;
+  background: white;
+}
+#spreadsheets button:focus-visible,
+#sheet-editor :is(button, input):focus-visible {
+  outline: 2px solid #d64a14;
+  outline-offset: 2px;
+}
+#spreadsheets button:disabled,
+#sheet-editor button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+#sheet-editor {
+  width: min(560px, 94%);
+  max-height: 92dvh;
+  box-shadow: 0 20px 52px #12182145;
+}
+.sheet-dialog-heading,
+.sheet-picker-heading {
+  justify-content: space-between;
+}
+#close-sheet-editor {
+  font-size: 22px;
+  line-height: 1;
+}
+.sheet-picker-heading {
+  margin: 14px 0 8px;
+  color: #505966;
+}
+.sheet-picker-heading label,
+.sheet-column label,
+#sheet-part-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+#sheet-editor input[type="checkbox"] {
+  accent-color: #d64a14;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#sheet-part-list,
+#sheet-column-list {
+  border: 1px solid #e3e5e8;
+  border-radius: 10px;
+  overflow: auto;
+}
+#sheet-part-list {
+  max-height: min(40dvh, 360px);
+  min-height: 90px;
+}
+#sheet-part-list label {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+#sheet-part-list label + label,
+.sheet-column + .sheet-column {
+  border-top: 1px solid #eee;
+}
+#sheet-part-list label:has(input:checked) {
+  background: #fff5ee;
+}
+.sheet-option-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sheet-option-text small {
+  color: #626b78;
+}
+.sheet-option-qty {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+#sheet-column-list {
+  margin-top: 14px;
+}
+.sheet-column {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+.sheet-column label {
+  flex: 1;
+  align-self: stretch;
+  cursor: pointer;
+}
+.sheet-column button {
+  min-width: 34px;
+}
+#reset-sheet-columns {
+  margin-top: 8px;
+}
+.sheet-dialog-footer {
+  margin-top: 18px;
+}
+#delete-sheet {
+  color: #ad3718;
+}
+@media (max-width: 520px) {
+  .sheet-toolbar {
+    padding: 10px;
+  }
+  .sheet-actions {
+    gap: 5px;
+  }
+  .sheet-actions button {
+    gap: 5px;
+    padding: 7px;
+  }
+  #sheet-tabs button {
+    max-width: 155px;
+  }
+}
