@@ -1,5 +1,7 @@
 import {
   columns,
+  columnNameLimit,
+  cellLimit,
   defaultColumns,
   defaultSheet,
   sheetLimit,
@@ -14,10 +16,13 @@ const escape = (value) =>
         char
       ],
   );
-const field = (part, key) =>
-  key === "model" && typeof part.model !== "string"
+function field(part, key, custom) {
+  const values = custom.get(key)?.values;
+  if (values) return Object.hasOwn(values, part.id) ? values[part.id] : "";
+  return key === "model" && typeof part.model !== "string"
     ? part.model?.name
     : part[key];
+}
 
 export function partMatches(part, query) {
   const text = [part.part, part.slot, part.lcsc, part.pkg, part.notes]
@@ -30,17 +35,30 @@ export function partMatches(part, query) {
     .every((word) => text.includes(word));
 }
 
-function csvCell(value) {
+function delimitedCell(value, separator) {
   let text = String(value ?? "");
   if (
     typeof value === "string" &&
     (/^[\s\uFEFF]*[=+@-]/u.test(text) || /^[\t\r\n]/.test(text))
   )
     text = "'" + text;
+  if (separator === "\t" && !/["\r\n\t]/.test(text)) return text;
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
-function tableCell(part, key) {
+function tableCell(part, key, custom) {
+  if (custom.has(key)) {
+    const value = field(part, key, custom);
+    return (
+      '<button class="sheet-custom-cell" data-sheet-control data-edit-cell="' +
+      key +
+      '" aria-label="' +
+      escape("Edit " + custom.get(key).name + " for " + part.part) +
+      '">' +
+      (escape(value) || '<span aria-hidden="true">—</span>') +
+      "</button>"
+    );
+  }
   if (key === "qty")
     return (
       '<span class="sheet-qty"><button data-step="-1" aria-label="Decrease quantity">−</button>' +
@@ -61,16 +79,17 @@ function tableCell(part, key) {
       escape(part.part) +
       "</button>"
     );
-  return escape(field(part, key));
+  return escape(field(part, key, custom));
 }
 
-export function spreadsheets(store, getParts, redraw) {
+export function spreadsheets(store, getParts, redraw, saveParts) {
   let sheets = store.workbook?.sheets ?? [defaultSheet];
   let revision = store.workbook?.revision ?? 0;
   let active = defaultSheet.id;
   let sort = "slot",
     direction = 1;
   let visibleRows = [];
+  const selected = new Set();
   let mode,
     chosen,
     columnOrder,
@@ -86,6 +105,29 @@ export function spreadsheets(store, getParts, redraw) {
   const columnList = get("sheet-column-list");
   const notice = get("sheet-error");
   const saveButton = get("save-sheet");
+  const fieldEditor = get("sheet-field-editor");
+  const columnName = get("sheet-column-name");
+  const cellValue = get("sheet-cell-value");
+  const saveField = get("save-sheet-field");
+  const fieldError = get("sheet-field-error");
+  const deleteColumn = get("delete-sheet-column");
+  const bulkDelete = get("delete-sheet-rows");
+  const bulkCopy = get("copy-sheet-rows");
+  columnName.maxLength = columnNameLimit;
+  cellValue.maxLength = cellLimit;
+  let editingColumn, editingPart;
+
+  const customFields = () =>
+    new Map(
+      (current().customColumns ?? []).map((column) => [column.id, column]),
+    );
+  const label = (key, custom) => custom.get(key)?.name ?? columns[key];
+
+  function message(text) {
+    const status = get("sheet-message");
+    status.textContent = text;
+    status.hidden = !text;
+  }
 
   function renderTabs(focus = false) {
     tabs.replaceChildren(
@@ -96,6 +138,9 @@ export function spreadsheets(store, getParts, redraw) {
         button.title = sheet.name;
         button.setAttribute("aria-pressed", sheet.id === active);
         button.onclick = () => {
+          if (busy) return;
+          if (active !== sheet.id) selected.clear();
+          message("");
           active = sheet.id;
           sort = "slot";
           direction = 1;
@@ -112,7 +157,10 @@ export function spreadsheets(store, getParts, redraw) {
   function render(hits, searching) {
     const sheet = current();
     const ids = sheet.partIds && new Set(sheet.partIds);
+    const custom = customFields();
     visibleRows = hits.filter((part) => !ids || ids.has(part.id));
+    const visibleIds = new Set(visibleRows.map((part) => part.id));
+    for (const id of selected) if (!visibleIds.has(id)) selected.delete(id);
     if (!sheet.columns.includes(sort)) {
       sort = sheet.columns[0];
       direction = 1;
@@ -123,40 +171,56 @@ export function spreadsheets(store, getParts, redraw) {
         direction *
         (sort === "qty"
           ? a.qty - b.qty
-          : collator.compare(field(a, sort) ?? "", field(b, sort) ?? "")),
+          : collator.compare(
+              field(a, sort, custom) ?? "",
+              field(b, sort, custom) ?? "",
+            )),
     );
     get("sheet-count").textContent =
       visibleRows.length.toLocaleString() +
       (visibleRows.length === 1 ? " part" : " parts");
     get("export-sheet").disabled = !visibleRows.length;
     table.innerHTML =
-      "<table><thead><tr>" +
+      '<table><thead><tr><th class="sheet-select" scope="col">' +
+      '<input type="checkbox" data-sheet-control id="select-visible-sheet-rows" aria-label="Select all visible rows"></th>' +
       sheet.columns
         .map((key) => {
           const order = direction === 1 ? "ascending" : "descending";
+          const title = escape(label(key, custom));
           return (
             '<th scope="col"' +
             (key === sort ? ' aria-sort="' + order + '"' : "") +
-            '><button data-sort="' +
+            '><div class="sheet-column-heading"><button data-sort="' +
             key +
             '">' +
-            columns[key] +
+            title +
             (key === sort ? (direction === 1 ? " ↑" : " ↓") : "") +
-            "</button></th>"
+            "</button>" +
+            (custom.has(key)
+              ? '<button class="sheet-edit-column" data-edit-column="' +
+                key +
+                '" aria-label="Edit column ' +
+                title +
+                '">✎</button>'
+              : "") +
+            "</div></th>"
           );
         })
         .join("") +
+      '<th class="sheet-add-column" scope="col"><button id="add-sheet-column" type="button" aria-label="Add column" title="Add column">+</button></th>' +
       "</tr></thead><tbody>" +
       visibleRows
         .map(
           (part) =>
             '<tr data-id="' +
             escape(part.id) +
-            '">' +
+            '"><td class="sheet-select"><input type="checkbox" data-sheet-control data-select-row aria-label="' +
+            escape("Select row for " + part.part) +
+            '"></td>' +
             sheet.columns
-              .map((key) => "<td>" + tableCell(part, key) + "</td>")
+              .map((key) => "<td>" + tableCell(part, key, custom) + "</td>")
               .join("") +
-            "</tr>",
+            "<td></td></tr>",
         )
         .join("") +
       "</tbody></table>" +
@@ -169,10 +233,52 @@ export function spreadsheets(store, getParts, redraw) {
               : "Your inventory is empty. Add a part to get started.") +
           "</div>"
         : "");
+    updateRows();
   }
 
+  function updateRows() {
+    for (const checkbox of table.querySelectorAll("[data-select-row]")) {
+      const row = checkbox.closest("tr");
+      checkbox.disabled = busy;
+      checkbox.checked = selected.has(row.dataset.id);
+      row.classList.toggle("sheet-row-selected", checkbox.checked);
+    }
+    const all = get("select-visible-sheet-rows");
+    all.disabled = !visibleRows.length || busy;
+    all.checked = selected.size > 0 && selected.size === visibleRows.length;
+    all.indeterminate = selected.size > 0 && selected.size < visibleRows.length;
+    get("sheet-bulk").hidden = !selected.size;
+    get("sheet-selection-count").textContent =
+      selected.size.toLocaleString() + " selected";
+    bulkDelete.disabled = busy;
+    bulkCopy.disabled = busy;
+    get("clear-sheet-selection").disabled = busy;
+  }
+
+  table.addEventListener("change", ({ target }) => {
+    if (target.id === "select-visible-sheet-rows") {
+      selected.clear();
+      if (target.checked) for (const part of visibleRows) selected.add(part.id);
+    } else if (target.matches("[data-select-row]")) {
+      const id = target.closest("tr").dataset.id;
+      if (target.checked) selected.add(id);
+      else selected.delete(id);
+    } else return;
+    message("");
+    updateRows();
+  });
+
   table.addEventListener("click", (event) => {
-    const key = event.target.closest("button[data-sort]")?.dataset.sort;
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.id === "add-sheet-column") return openField();
+    if (button.dataset.editColumn) return openField(button.dataset.editColumn);
+    if (button.dataset.editCell)
+      return openField(
+        button.dataset.editCell,
+        button.closest("tr").dataset.id,
+      );
+    const key = button.dataset.sort;
     if (!key) return;
     direction = key === sort ? -direction : 1;
     sort = key;
@@ -180,16 +286,103 @@ export function spreadsheets(store, getParts, redraw) {
     table.querySelector('[data-sort="' + key + '"]').focus();
   });
 
+  function exportRows(parts, separator) {
+    const keys = current().columns;
+    const custom = customFields();
+    const rows = [
+      keys.map((key) => label(key, custom)),
+      ...parts.map((part) => keys.map((key) => field(part, key, custom))),
+    ];
+    return rows
+      .map((row) =>
+        row.map((value) => delimitedCell(value, separator)).join(separator),
+      )
+      .join("\r\n");
+  }
+
+  get("clear-sheet-selection").onclick = () => {
+    selected.clear();
+    message("");
+    updateRows();
+    get("select-visible-sheet-rows").focus();
+  };
+  bulkCopy.onclick = async () => {
+    const parts = visibleRows.filter((part) => selected.has(part.id));
+    try {
+      await navigator.clipboard.writeText(exportRows(parts, "\t"));
+      message(
+        parts.length === 1
+          ? "Copied 1 row."
+          : "Copied " + parts.length + " rows.",
+      );
+    } catch {
+      message("Could not copy rows. Check clipboard access and try again.");
+    }
+  };
+  bulkDelete.onclick = async () => {
+    if (busy || !selected.size) return;
+    const sheet = current();
+    const count = selected.size;
+    const rows = count === 1 ? "1 row" : count + " rows";
+    const inventory = sheet.partIds === null;
+    if (
+      !confirm(
+        inventory
+          ? "Permanently delete " + rows + " from inventory and every sheet?"
+          : "Remove " +
+              rows +
+              " from this sheet? The parts will stay in inventory.",
+      )
+    )
+      return;
+
+    if (inventory) {
+      busy = true;
+      updateRows();
+      try {
+        if (
+          !(await saveParts(
+            getParts().filter((part) => !selected.has(part.id)),
+          ))
+        )
+          return;
+      } finally {
+        busy = false;
+        updateRows();
+      }
+    } else {
+      const customColumns = sheet.customColumns?.map((column) => ({
+        ...column,
+        values: Object.fromEntries(
+          Object.entries(column.values).filter(([id]) => !selected.has(id)),
+        ),
+      }));
+      const saved = await persist(
+        sheets.map((item) =>
+          item === sheet
+            ? {
+                ...sheet,
+                partIds: sheet.partIds.filter((id) => !selected.has(id)),
+                customColumns,
+              }
+            : item,
+        ),
+        active,
+        null,
+      );
+      if (!saved) return;
+    }
+    message(
+      inventory
+        ? "Deleted " + rows + "."
+        : "Removed " + rows + " from this sheet.",
+    );
+    get("select-visible-sheet-rows").focus();
+  };
+
   get("export-sheet").onclick = () => {
     const sheet = current();
-    const rows = [
-      sheet.columns.map((key) => columns[key]),
-      ...visibleRows.map((part) =>
-        sheet.columns.map((key) => field(part, key)),
-      ),
-    ];
-    const csv =
-      rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+    const csv = exportRows(visibleRows, ",") + "\r\n";
     const url = URL.createObjectURL(
       new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
     );
@@ -252,6 +445,7 @@ export function spreadsheets(store, getParts, redraw) {
   };
 
   function renderColumns(focus) {
+    const custom = customFields();
     columnList.innerHTML = columnOrder
       .map(
         ({ key, shown }, index) =>
@@ -260,19 +454,19 @@ export function spreadsheets(store, getParts, redraw) {
           '"' +
           (shown ? " checked" : "") +
           ">" +
-          columns[key] +
+          escape(label(key, custom)) +
           "</label>" +
           '<button type="button" data-column="' +
           key +
           '" data-move="-1" aria-label="Move ' +
-          columns[key] +
+          escape(label(key, custom)) +
           ' up"' +
           (index === 0 ? " disabled" : "") +
           ">↑</button>" +
           '<button type="button" data-column="' +
           key +
           '" data-move="1" aria-label="Move ' +
-          columns[key] +
+          escape(label(key, custom)) +
           ' down"' +
           (index === columnOrder.length - 1 ? " disabled" : "") +
           ">↓</button></div>",
@@ -304,7 +498,7 @@ export function spreadsheets(store, getParts, redraw) {
   function setColumns(keys) {
     columnOrder = [
       ...keys.map((key) => ({ key, shown: true })),
-      ...Object.keys(columns)
+      ...[...Object.keys(columns), ...customFields().keys()]
         .filter((key) => !keys.includes(key))
         .map((key) => ({ key, shown: false })),
     ];
@@ -318,6 +512,7 @@ export function spreadsheets(store, getParts, redraw) {
   }
 
   function openEditor(action) {
+    if (busy) return;
     mode = action;
     const sheet = current();
     const editingColumns = action === "columns";
@@ -352,30 +547,154 @@ export function spreadsheets(store, getParts, redraw) {
     (editingColumns ? columnList.querySelector("input") : name).focus();
   }
 
-  async function persist(next, nextActive) {
+  function fieldMessage(text) {
+    fieldError.textContent = text;
+    fieldError.hidden = !text;
+  }
+
+  function openField(key, partId) {
     if (busy) return;
-    if (new TextEncoder().encode(JSON.stringify(next)).length > sheetLimit) {
-      showError("Spreadsheet settings are too large. Select fewer parts.");
+    editingColumn = customFields().get(key);
+    editingPart = partId ? getParts().find((part) => part.id === partId) : null;
+    const cell = !!editingPart;
+    get("sheet-field-title").textContent = cell
+      ? editingColumn.name
+      : editingColumn
+        ? "Edit column"
+        : "Add column";
+    get("sheet-column-name-label").hidden = columnName.disabled = cell;
+    get("sheet-cell-label").hidden = !cell;
+    deleteColumn.hidden = cell || !editingColumn;
+    columnName.value = editingColumn?.name ?? "";
+    cellValue.value = cell ? field(editingPart, key, customFields()) : "";
+    get("sheet-cell-part").textContent = editingPart?.part ?? "";
+    fieldMessage("");
+    fieldEditor.showModal();
+    (cell ? cellValue : columnName).focus();
+  }
+
+  const updateSheet = (changes) =>
+    sheets.map((item) => (item === current() ? { ...item, ...changes } : item));
+  fieldEditor.querySelector("form").onsubmit = async (event) => {
+    event.preventDefault();
+    const sheet = current();
+    const custom = sheet.customColumns ?? [];
+    if (editingPart) {
+      const values = {
+        ...editingColumn.values,
+        [editingPart.id]: cellValue.value,
+      };
+      if (!cellValue.value) delete values[editingPart.id];
+      const key = editingColumn.id;
+      const partId = editingPart.id;
+      if (
+        await persist(
+          updateSheet({
+            customColumns: custom.map((column) =>
+              column === editingColumn ? { ...column, values } : column,
+            ),
+          }),
+          active,
+          fieldEditor,
+        )
+      ) {
+        table
+          .querySelector(
+            'tr[data-id="' +
+              CSS.escape(partId) +
+              '"] [data-edit-cell="' +
+              key +
+              '"]',
+          )
+          ?.focus();
+      }
       return;
     }
+    const title = columnName.value.trim();
+    if (!title) return fieldMessage("Enter a column name.");
+    const key = editingColumn?.id ?? "custom-" + crypto.randomUUID();
+    const changes = editingColumn
+      ? {
+          customColumns: custom.map((column) =>
+            column === editingColumn ? { ...column, name: title } : column,
+          ),
+        }
+      : {
+          customColumns: [...custom, { id: key, name: title, values: {} }],
+          columns: [...sheet.columns, key],
+        };
+    if (await persist(updateSheet(changes), active, fieldEditor))
+      table.querySelector('[data-edit-column="' + key + '"]')?.focus();
+  };
+  deleteColumn.onclick = async () => {
+    if (
+      busy ||
+      !confirm("Delete this column and all its values from this sheet?")
+    )
+      return;
+    const sheet = current();
+    const keys = sheet.columns.filter((key) => key !== editingColumn.id);
+    if (
+      await persist(
+        updateSheet({
+          columns: keys.length ? keys : defaultColumns,
+          customColumns: sheet.customColumns.filter(
+            (column) => column !== editingColumn,
+          ),
+        }),
+        active,
+        fieldEditor,
+      )
+    )
+      get("add-sheet-column").focus();
+  };
+  get("close-sheet-field").onclick = () => {
+    if (!busy) fieldEditor.close();
+  };
+  fieldEditor.oncancel = (event) => {
+    if (busy) event.preventDefault();
+  };
+
+  async function persist(next, nextActive, dialog = editor) {
+    if (busy) return false;
+    const show =
+      dialog === editor
+        ? showError
+        : dialog === fieldEditor
+          ? fieldMessage
+          : message;
+    if (new TextEncoder().encode(JSON.stringify(next)).length > sheetLimit) {
+      show(
+        "This workbook is full. Remove some rows or shorten custom cell values.",
+      );
+      return false;
+    }
     busy = true;
-    saveButton.disabled = true;
-    get("delete-sheet").disabled = true;
-    showError("");
+    const buttons = [saveButton, get("delete-sheet"), saveField, deleteColumn];
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    updateRows();
+    show("");
     try {
       const result = await store.saveSheets(next, revision);
       sheets = next;
       revision = result.revision;
+      if (active !== nextActive) selected.clear();
       active = nextActive;
-      editor.close();
-      renderTabs(true);
+      dialog?.close();
+      if (dialog === editor) renderTabs(true);
       redraw();
+      return true;
     } catch (error) {
-      showError(error.message);
+      show(error.message);
+      return false;
     } finally {
       busy = false;
-      saveButton.disabled = false;
-      get("delete-sheet").disabled = false;
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+      updateRows();
     }
   }
 

@@ -273,6 +273,15 @@
             <button id="export-sheet" class="primary" type="button"><i data-lucide="download"></i>Export CSV</button>
           </div>
         </div>
+        <div id="sheet-bulk" class="sheet-toolbar" hidden>
+          <span id="sheet-selection-count" role="status"></span>
+          <div class="sheet-actions">
+            <button id="copy-sheet-rows" type="button">Copy rows</button>
+            <button id="delete-sheet-rows" type="button">Delete rows</button>
+            <button id="clear-sheet-selection" type="button">Clear selection</button>
+          </div>
+        </div>
+        <p id="sheet-message" role="status" hidden></p>
         <article id="sheet-table" aria-label="Spreadsheet data"></article>
       </div>
     </main>
@@ -344,6 +353,21 @@
         <div class="sheet-dialog-footer">
           <button id="delete-sheet" type="button">Delete sheet</button>
           <button id="save-sheet" class="primary">Save sheet</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="sheet-field-editor" aria-labelledby="sheet-field-title">
+      <form>
+        <div class="sheet-dialog-heading">
+          <h2 id="sheet-field-title"></h2>
+          <button id="close-sheet-field" type="button" aria-label="Close">×</button>
+        </div>
+        <label id="sheet-column-name-label">Column name<input id="sheet-column-name" required /></label>
+        <label id="sheet-cell-label"><span id="sheet-cell-part"></span><textarea id="sheet-cell-value" rows="4"></textarea></label>
+        <p id="sheet-field-error" role="alert" hidden></p>
+        <div class="sheet-dialog-footer">
+          <button id="delete-sheet-column" type="button">Delete column</button>
+          <button id="save-sheet-field" class="primary">Save</button>
         </div>
       </form>
     </dialog>

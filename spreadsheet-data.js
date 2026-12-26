@@ -16,11 +16,39 @@ export const defaultSheet = {
   partIds: null,
 };
 export const sheetLimit = 512 * 1024;
+export const columnNameLimit = 80;
+export const cellLimit = 2000;
+
+const partId = (id) => typeof id === "string" && /^[-a-zA-Z0-9_]+$/.test(id);
+
+function validCustomColumn(column) {
+  return (
+    column &&
+    typeof column.id === "string" &&
+    /^custom-[\w-]{1,64}$/.test(column.id) &&
+    typeof column.name === "string" &&
+    !!column.name.trim() &&
+    column.name.length <= columnNameLimit &&
+    column.values &&
+    typeof column.values === "object" &&
+    !Array.isArray(column.values) &&
+    Object.entries(column.values).every(
+      ([id, value]) =>
+        partId(id) && typeof value === "string" && value.length <= cellLimit,
+    )
+  );
+}
 
 export function validSheets(sheets) {
   if (!Array.isArray(sheets) || !sheets.length) return false;
   const ids = new Set();
   return sheets.every((sheet, index) => {
+    const custom =
+      sheet?.customColumns === undefined ? [] : sheet.customColumns;
+    if (!Array.isArray(custom) || !custom.every(validCustomColumn))
+      return false;
+    const customIds = new Set(custom.map((column) => column.id));
+    if (customIds.size !== custom.length) return false;
     if (
       !sheet ||
       typeof sheet.id !== "string" ||
@@ -36,16 +64,15 @@ export function validSheets(sheets) {
       !sheet.columns.length ||
       new Set(sheet.columns).size !== sheet.columns.length ||
       !sheet.columns.every(
-        (key) => typeof key === "string" && Object.hasOwn(columns, key),
+        (key) =>
+          typeof key === "string" &&
+          (Object.hasOwn(columns, key) || customIds.has(key)),
       )
     )
       return false;
     ids.add(sheet.id);
     return index === 0
       ? sheet.partIds === null
-      : Array.isArray(sheet.partIds) &&
-          sheet.partIds.every(
-            (id) => typeof id === "string" && /^[-a-zA-Z0-9_]+$/.test(id),
-          );
+      : Array.isArray(sheet.partIds) && sheet.partIds.every(partId);
   });
 }

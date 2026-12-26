@@ -81,7 +81,7 @@ accountTools(() => parts, save, store);
 let current = "A1",
   table = false,
   editing;
-const workbook = spreadsheets(store, () => parts, render);
+const workbook = spreadsheets(store, () => parts, render, save);
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -260,6 +260,7 @@ async function save(next) {
   return true;
 }
 document.onclick = async (e) => {
+  if (e.target.closest("[data-sheet-control]")) return;
   const row = e.target.closest("[data-id]"),
     p = parts.find((x) => x.id === row?.dataset.id);
   const d = e.target.closest("button")?.dataset || {};

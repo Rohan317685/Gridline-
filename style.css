@@ -1062,3 +1062,103 @@ td:last-child {
     max-width: 155px;
   }
 }
+
+#sheet-bulk {
+  background: #fff3eb;
+  color: #81320f;
+  font-weight: 600;
+}
+#sheet-bulk button {
+  background: white;
+}
+#sheet-bulk button:hover {
+  background: #ffe2d2;
+}
+#delete-sheet-rows,
+#delete-sheet-column {
+  color: #a53019;
+}
+#sheet-message {
+  margin: 0;
+  padding: 8px 15px;
+  background: #fffaf6;
+  border: 1px solid #e3e5e8;
+  border-top: 0;
+}
+#sheet-table .sheet-select,
+#sheet-table .sheet-add-column {
+  width: 1%;
+  padding-inline: 12px;
+  text-align: center;
+}
+#sheet-table .sheet-add-column {
+  position: sticky;
+  right: 0;
+  border-left: 1px solid #e3e5e8;
+}
+.sheet-select input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: #d64a14;
+  cursor: pointer;
+}
+#sheet-table tbody .sheet-row-selected {
+  background: #fff0e5;
+}
+.sheet-column-heading {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#add-sheet-column {
+  min-width: 34px;
+  border: 1px solid #f1c2aa;
+  background: #fff3eb;
+  color: #a53019;
+  font-size: 20px;
+  line-height: 1;
+}
+#add-sheet-column:hover {
+  background: #ffe2d2;
+}
+#sheet-table .sheet-custom-cell {
+  display: block;
+  width: 100%;
+  min-width: 90px;
+  max-width: 330px;
+  border-color: transparent;
+  padding: 5px 7px;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#sheet-table .sheet-custom-cell:hover,
+#sheet-table .sheet-custom-cell:focus-visible {
+  background: white;
+  border-color: #dec8ba;
+}
+#sheet-table .sheet-custom-cell span {
+  color: #737981;
+}
+.sheet-edit-column {
+  padding: 6px;
+  font-size: 17px;
+}
+#sheet-field-editor button:focus-visible,
+#sheet-field-editor :is(input, textarea):focus-visible {
+  outline: 2px solid #d64a14;
+  outline-offset: 2px;
+}
+#sheet-cell-value {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
