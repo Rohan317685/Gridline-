@@ -18,7 +18,7 @@ Use the Workers Free plan and monitor usage in Cloudflare. Free plan quotas appl
 
 ## Sign-in and email setup
 
-Open https://gridline.r0han.dev while signed out to see the interactive homepage. **Get started free** supports public signup. **Sign in** works with a saved passkey or, once configured, a six-digit email code. Both methods use the same optional second factor. Sessions last seven days.
+Open https://gridline.r0han.dev for the interactive homepage. **Get started free** supports public signup. **Sign in** opens the cabinet at `/app` after you verify a passkey or, once configured, a six-digit email code. Both methods use the same optional second factor. The Gridline logo returns to the homepage, where **Open cabinet** takes you back during your session. Sessions last seven days.
 
 1. Add `r0han.dev` at [Resend Domains](https://resend.com/domains). Copy the sending verification records Resend specifies into Cloudflare DNS. Keep the Gridline Worker record and any existing inbound email records. Leave email receiving disabled in Resend. Wait for verification. Gridline sends as `login@r0han.dev`. To use a dedicated verified sending subdomain instead, set the Worker's `MAIL_DOMAIN` variable to that subdomain.
 2. Create a [Resend API key](https://resend.com/api-keys) with sending access restricted to that domain. In the checkout run `npx wrangler secret put RESEND_API_KEY` and paste it at the private prompt. Keep it out of Git, chat and Vite variables. This updates the existing Worker. Deploy the latest code using `npm run deploy`. No key means the site only offers passkeys.
@@ -30,7 +30,7 @@ Email codes expire after ten minutes with five attempts, a minute between reques
 ## Move the existing cabinet
 
 1. Update the original checkout and start the local version with `npm run dev`. Use `npm run dev -- --host 0.0.0.0` only on a trusted LAN if that is how you previously accessed the Pi.
-2. In the **same browser profile and exact address**, including port, as before, check your quantities. Choose **Account → Export inventory**. A new browser profile starts with the original 32-part example inventory. The repository's catalog.json also works as an import if you just want the original numbers.
+2. In the **same browser profile and origin** (scheme, host, and port) as before, open the cabinet at `/app` and check your quantities. Choose **Account → Export inventory**. A new browser profile starts with the original 32-part example inventory. The repository's catalog.json also works as an import if you just want the original numbers.
 3. To preserve existing stock, use **Account → Add missing parts** with catalog.json. This skips matches by ID, LCSC number or name and package. For full replacement, sign in on the hosted site. Choose **Account → Import inventory** and select the JSON file. Confirm the count. Import replaces the current account's inventory. Export a backup first if needed.
 4. Reload and verify the new stock. The cloud copy and the old local copy are independent. Refresh to see edits made on another device. Concurrent saves with stale revisions are rejected.
 

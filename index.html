@@ -69,6 +69,9 @@
         <button class="darkBtn" id="loginOpen">
           Sign in <i data-lucide="arrow-up-right"></i>
         </button>
+        <a class="darkBtn" href="/app" data-open-cabinet hidden>
+          Open cabinet <i data-lucide="arrow-up-right"></i>
+        </a>
       </div>
       <div class="graph">
         <div class="intro">
@@ -95,8 +98,12 @@
             </p>
             <div class="actions">
               <button id="start" class="orangeBtn">
-                Get started free <i data-lucide="arrow-right"></i></button
-              ><a href="#features"
+                Get started free <i data-lucide="arrow-right"></i>
+              </button>
+              <a class="orangeBtn" href="/app" data-open-cabinet hidden>
+                Open cabinet <i data-lucide="arrow-right"></i>
+              </a>
+              <a href="#features"
                 ><i data-lucide="circle-play"></i>See how it works</a
               >
             </div>
@@ -212,9 +219,18 @@
           ><button class="orangeBtn" id="endStart">
             Get started free <i data-lucide="arrow-right"></i>
           </button>
+          <a class="orangeBtn" href="/app" data-open-cabinet hidden>
+            Open cabinet <i data-lucide="arrow-right"></i>
+          </a>
         </div>
       </div>
     </div>
+    <section id="cabinet-error" hidden>
+      <h1>Cabinet unavailable</h1>
+      <p role="alert"></p>
+      <a href="/app">Try again</a>
+      <a href="/">Gridline homepage</a>
+    </section>
     <main>
       <section>
         <div>

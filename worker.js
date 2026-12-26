@@ -31,6 +31,9 @@ const cookie = (token, seconds) =>
 export default {
   async fetch(req, env) {
     const { origin, pathname } = new URL(req.url);
+    if (pathname === "/app" || pathname === "/app/") {
+      return env.ASSETS.fetch(new Request(new URL("/", req.url), req));
+    }
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (
       ![
@@ -295,8 +298,8 @@ export class Gridline extends DurableObject {
       if (action === "login") return signedIn(owner);
       return issue(owner);
     }
-    if (!user && path === "/api/load")
-      return reply({ guest: true, mailEnabled: !!this.env.RESEND_API_KEY });
+    if (path === "/api/session" || (!user && path === "/api/load"))
+      return reply({ guest: !user, mailEnabled: !!this.env.RESEND_API_KEY });
     if (!user) return error("Sign in again to continue.", 401);
     if (path === "/api/sheets") {
       if (data.id !== user.id)

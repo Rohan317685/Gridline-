@@ -18,6 +18,10 @@
 #welcome a:hover {
   color: #ce420c;
 }
+#welcome a.darkBtn,
+#welcome a.orangeBtn {
+  color: white;
+}
 .sitebar,
 .intro,
 .walk {

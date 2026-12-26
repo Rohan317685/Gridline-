@@ -1,5 +1,12 @@
 import { drawerPosition } from "./cabinet.js";
 
+const cabinetPath = "/app";
+const isCabinet =
+  location.pathname === cabinetPath || location.pathname === cabinetPath + "/";
+addEventListener("pageshow", (event) => {
+  if (event.persisted) location.reload();
+});
+
 const el = (id) => document.getElementById(id);
 async function api(path, body = {}) {
   const response = await fetch("/api/" + path, {
@@ -84,7 +91,8 @@ function complete(data) {
       "login",
       "Enter the current code from your authenticator app or a one-time recovery code.",
     );
-  } else location.reload();
+  } else if (isCabinet) location.reload();
+  else location.assign(cabinetPath);
 }
 function task(fn) {
   return async (event) => {
@@ -116,19 +124,23 @@ async function authenticate(action) {
   const response = await start({ optionsJSON: options });
   complete(await api("auth/finish", { id, response }));
 }
-function login(message, mailEnabled = false) {
+function showHomepage({ guest, mailEnabled }, message = "") {
   el("mailForm").hidden = !mailEnabled;
   document.querySelector("#methods .separator").hidden = !mailEnabled;
-  if (!mailEnabled) el("signin").classList.add("primary");
+  el("signin").classList.toggle("primary", !mailEnabled);
+  el("loginOpen").hidden = el("start").hidden = el("endStart").hidden = !guest;
+  for (const link of document.querySelectorAll("[data-open-cabinet]"))
+    link.hidden = guest;
   el("welcome").hidden = false;
   import("./landing.js").then((m) => m.mount());
   el("loginOpen").onclick = () => begin("signin");
   el("start").onclick = el("endStart").onclick = () => begin("signup");
   if (message) {
-    begin("signin");
+    stage(null, "Sign-in unavailable");
     el("notice").textContent = message;
   }
 }
+
 access.querySelector(".dismiss").onclick = () => {
   if (!busy) access.close();
 };
@@ -255,6 +267,16 @@ function decode(parts) {
   });
 }
 export async function connect() {
+  if (!isCabinet) {
+    try {
+      showHomepage(
+        import.meta.env.DEV ? { guest: false } : await api("session"),
+      );
+    } catch (err) {
+      showHomepage({ guest: true }, err.message);
+    }
+    return new Promise(() => {});
+  }
   try {
     let store;
     if (import.meta.env.DEV) store = await (await import("./local.js")).local();
@@ -272,7 +294,7 @@ export async function connect() {
         cabinet,
       } = await api("load");
       if (guest) {
-        login("", mailEnabled);
+        location.replace("/");
         return new Promise(() => {});
       }
       let current = revision;
@@ -302,8 +324,12 @@ export async function connect() {
     document.body.classList.remove("loading");
     return store;
   } catch (err) {
-    login(err.status === 401 ? "" : err.message);
-    // Keep the cabinet unmounted until a successful sign-in reloads the page.
+    if (err.status === 401) location.replace("/");
+    else {
+      const panel = el("cabinet-error");
+      panel.querySelector("p").textContent = err.message;
+      panel.hidden = false;
+    }
     return new Promise(() => {});
   }
 }
@@ -314,7 +340,7 @@ export function accountTools(getParts, save, store) {
   el("logout").onclick = async () => {
     try {
       await api("logout");
-      location.reload();
+      location.replace("/");
     } catch (e) {
       alert(e.message);
     }

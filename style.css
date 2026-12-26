@@ -1275,3 +1275,11 @@ td:last-child {
     right: 8px;
   }
 }
+
+#cabinet-error {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: min(92%, 560px);
+  margin: 40px auto;
+}
